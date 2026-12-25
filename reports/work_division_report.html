@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>12-Hour+ Air Quality Forecasting — Project Report &amp; Work Division</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+    font-size: 10.2pt;
+    line-height: 1.45;
+    color: #1f2937;
+  }
+  h1, h2, h3, h4 { margin: 0; color: #0b2545; page-break-after: avoid; }
+  h2 {
+    font-size: 15.5pt; margin: 6px 0 8px; padding: 4px 0 4px 10px;
+    border-left: 5px solid #1c7c8c; background: linear-gradient(90deg, #eef7fa, #ffffff);
+  }
+  h3 { font-size: 11.8pt; margin: 13px 0 6px; color: #0f4c81; }
+  p { margin: 0 0 7px; }
+  ul, ol { margin: 3px 0 8px 0; padding-left: 18px; }
+  li { margin-bottom: 3px; }
+  small, .small { font-size: 8.6pt; color: #5b6b82; }
+  .muted { color: #5b6b82; }
+  .center { text-align: center; }
+  .page-break { page-break-before: always; }
+  .avoid-break { page-break-inside: avoid; }
+
+  /* ---------- Cover ---------- */
+  .cover {
+    min-height: 257mm;
+    display: flex; flex-direction: column; justify-content: space-between;
+    page-break-after: always;
+    background: linear-gradient(155deg, #071a33 0%, #0f4c81 55%, #1c7c8c 100%);
+    color: #ffffff; border-radius: 14px; padding: 26px 30px 22px 30px;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .cover .eyebrow { font-size: 9.5pt; letter-spacing: 0.14em; text-transform: uppercase; color: #bfe3f2; margin-bottom: 14px; }
+  .cover h1 { color: #ffffff; font-size: 31pt; line-height: 1.12; margin: 0 0 10px; letter-spacing: -0.4px; }
+  .cover .subtitle { font-size: 14.5pt; color: #d7ecf8; margin-bottom: 18px; }
+  .cover .abstract { font-size: 10.6pt; color: #e8f4fb; max-width: 165mm; margin-bottom: 20px; }
+  .team-grid { display: flex; gap: 14px; margin: 6px 0 18px; }
+  .team-card {
+    flex: 1; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 11px; padding: 13px 15px;
+  }
+  .team-card .role { font-size: 8.6pt; letter-spacing: 0.08em; text-transform: uppercase; color: #ffdf8a; }
+  .team-card .name { font-size: 15pt; font-weight: 700; margin: 2px 0; }
+  .team-card .id { font-size: 10pt; color: #cfe6f5; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+  .kpi {
+    background: #ffffff; color: #0b2545; border-radius: 10px; padding: 11px 12px;
+    border-top: 4px solid #ffb703;
+  }
+  .kpi .v { font-size: 18pt; font-weight: 800; line-height: 1.1; }
+  .kpi .l { font-size: 8.3pt; color: #4b5d76; margin-top: 3px; line-height: 1.3; }
+  .cover .links { font-size: 9.6pt; color: #e3f1fb; border-top: 1px solid rgba(255,255,255,0.22); padding-top: 12px; }
+  .cover .links b { color: #ffdf8a; }
+  .cover .foot { display: flex; justify-content: space-between; font-size: 9pt; color: #cfe6f5; margin-top: 10px; }
+
+  /* ---------- Cards & layout ---------- */
+  .card { background: #f8fafd; border: 1px solid #dbe5f0; border-radius: 9px; padding: 10px 13px; margin: 8px 0 10px; }
+  .two-col { display: flex; gap: 12px; }
+  .two-col > div { flex: 1; min-width: 0; }
+  .three-col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .pill {
+    display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 8.3pt; font-weight: 700; color: #fff;
+    background: #0f4c81; margin-right: 4px;
+  }
+  .pill.teal { background: #1c7c8c; }
+  .pill.amber { background: #b7791f; }
+  .pill.green { background: #1f7a4d; }
+
+  /* ---------- Tables ---------- */
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 9px; font-size: 8.9pt; page-break-inside: auto; }
+  th, td { padding: 5px 6px; border-bottom: 1px solid #dce5ef; vertical-align: top; text-align: left; }
+  th { background: #0f4c81; color: #ffffff; font-weight: 600; font-size: 8.5pt; }
+  tr:nth-child(even) td { background: #f6f9fc; }
+  tr { page-break-inside: avoid; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  td.c, th.c { text-align: center; }
+  tr.best td { background: #e9f8ef !important; font-weight: 700; }
+  .caption { font-size: 8.4pt; color: #5b6b82; margin: -4px 0 10px; }
+  .fig { text-align: center; margin: 6px 0 4px; page-break-inside: avoid; }
+  .fig img { max-width: 100%; border: 1px solid #dbe5f0; border-radius: 6px; }
+  .fig .cap { font-size: 8.3pt; color: #5b6b82; margin-top: 4px; }
+
+  /* ---------- Work division ---------- */
+  .split-bar { display: flex; height: 26px; border-radius: 8px; overflow: hidden; margin: 6px 0 4px; color: #fff; font-weight: 700; font-size: 9pt; }
+  .split-bar .a { flex: 1; background: linear-gradient(90deg, #0f4c81, #1f6ca8); display: flex; align-items: center; padding-left: 10px; }
+  .split-bar .b { flex: 1; background: linear-gradient(90deg, #1c7c8c, #2a9d8f); display: flex; align-items: center; justify-content: flex-end; padding-right: 10px; }
+  .person-box { border-radius: 9px; padding: 10px 12px; border: 1px solid #dbe5f0; background: #f8fafd; flex: 1; }
+  .person-box h4 { font-size: 11pt; margin-bottom: 2px; }
+  .person-box .who { font-size: 8.6pt; color: #5b6b82; margin-bottom: 6px; }
+  .person-box ul { margin: 0; padding-left: 16px; font-size: 9.1pt; }
+  .person-box li { margin-bottom: 4px; }
+  .pct { float: right; font-weight: 700; color: #0f4c81; }
+  .sig { display: flex; gap: 14px; margin-top: 12px; }
+  .sig div { flex: 1; border-top: 1px solid #94a3b8; padding-top: 5px; font-size: 9pt; color: #475569; }
+</style>
+</head>
+<body>
+
+<!-- ============================== COVER ============================== -->
+<div class="cover">
+  <div>
+    <div class="eyebrow">Predictive Analytics · Course Project Report</div>
+    <h1>12-Hour+ Air Quality Forecasting</h1>
+    <div class="subtitle">California case study — models, uncertainty, alerts, diffusion heat maps, local-LLM assistant, live dashboard and work division</div>
+    <p class="abstract">
+      An end-to-end AI system that forecasts hourly air quality for the next 12 hours at 15 California monitoring stations and explains the forecast in plain language. Seven forecasting approaches were compared on four years of US EPA AirData observations and NASA POWER meteorology, enriched with split-conformal prediction intervals, a dedicated unhealthy-air alert classifier, SHAP explanations, a conditional diffusion model for spatial ozone fields, and a grounded question-answering assistant powered by a local LLM. The project is deployed as an interactive GitHub Pages dashboard (live and historical modes with an in-browser chatbox) and a Streamlit application.
+    </p>
+    <div class="team-grid">
+      <div class="team-card">
+        <div class="role">Team member · 50% contribution</div>
+        <div class="name">Youssef Hany</div>
+        <div class="id">ID 221005893</div>
+      </div>
+      <div class="team-card">
+        <div class="role">Team member · 50% contribution</div>
+        <div class="name">Abdelrhman Yasser</div>
+        <div class="id">ID 221004349</div>
+      </div>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="v">7</div><div class="l">forecasting methods compared (with/without weather ablation)</div></div>
+      <div class="kpi"><div class="v">10.31 / 5.46</div><div class="l">best PM2.5 / ozone MAE (N-BEATS, weather; test 2025)</div></div>
+      <div class="kpi"><div class="v">81.6%</div><div class="l">empirical coverage of nominal 80% conformal intervals</div></div>
+      <div class="kpi"><div class="v">0.965</div><div class="l">unhealthy-air alert classifier ROC-AUC (test 2025)</div></div>
+    </div>
+  </div>
+  <div>
+    <div class="links">
+      <b>Live dashboard:</b> https://abdelrhman632.github.io/air-quality-forecasting/ &nbsp;&nbsp;|&nbsp;&nbsp;
+      <b>GitHub repository:</b> https://github.com/abdelrhman632/air-quality-forecasting
+    </div>
+    <div class="foot">
+      <span>Project Report &amp; Work Division · 25 December 2026</span>
+      <span>California, USA · 2022–2025 hourly data</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============================== 1. SUMMARY ============================== -->
+<h2>1. Executive Summary &amp; Project Overview</h2>
+<p>
+  Air pollution changes throughout the day, so knowing when outdoor conditions will be suitable requires short-range hourly forecasts with honest uncertainty. This project built a complete forecasting and explanation system for <b>15 California stations</b> covering the state's major air basins (Los Angeles, Anaheim, Mira Loma, Rubidoux, Victorville, Thousand Oaks, Santa Barbara, Fresno, Visalia, Sacramento, Stockton, Modesto, Salinas, Santa Cruz, San Diego). For every station and hour the system predicts Air Quality Index (AQI) values for the next <b>12 hours</b>, the main pollutant, a cleanest 3-hour window, an unhealthy-air alert probability, calibrated prediction intervals, and a spatial ozone heat map.
+</p>
+<div class="two-col">
+  <div class="card">
+    <h3 style="margin-top:0">What the system includes</h3>
+    <ul>
+      <li><b>Data:</b> 4 years (2022–2025) of hourly EPA AirData PM2.5 and ozone observations + NASA POWER hourly meteorology; a 24-station South Coast ozone network for spatial modelling.</li>
+      <li><b>Seven forecasting models:</b> persistence, historical average, linear regression, random forest, XGBoost, LSTM and N-BEATS — learned models trained with and without weather features.</li>
+      <li><b>Uncertainty:</b> split-conformal prediction intervals at 50% / 80% / 90% nominal coverage (calibrated on 2024, evaluated on 2025).</li>
+      <li><b>Alerts:</b> a separate XGBoost classifier estimates P(overall AQI &gt; 100 at hour t+h).</li>
+      <li><b>Explainability:</b> exact TreeSHAP attributions for the weather-enabled XGBoost models.</li>
+      <li><b>Spatial heat map:</b> conditional denoising diffusion probabilistic model (DDPM, U-Net) generating 32×32 South Coast ozone fields with sample-based uncertainty.</li>
+      <li><b>NLP assistant:</b> rule-based intent/location parsing with grounded answers, plus a local Ollama <code>qwen3:4b-instruct</code> model (no external API key).</li>
+      <li><b>Apps:</b> Streamlit dashboard and a public GitHub Pages dashboard with live mode, historical case study and an in-browser chatbox.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Key findings</h3>
+    <ul>
+      <li><b>N-BEATS with weather</b> ranked first for both pollutants: mean test MAE <b>10.31</b> (PM2.5) and <b>5.46</b> (ozone), ahead of XGBoost (10.35 / 5.62), LSTM (10.41 / 5.66) and random forest (10.62 / 5.84).</li>
+      <li>Weather features improved <b>every</b> learned model on both pollutants.</li>
+      <li>The selected model's combined overall-AQI forecast achieved mean MAE <b>9.14</b> over horizons 1–12.</li>
+      <li>Conformal intervals were well calibrated: coverage <b>51.4% / 81.6% / 91.2%</b> for nominal 50% / 80% / 90%.</li>
+      <li>Unhealthy-air alerts: per-hour ROC-AUC <b>0.965</b>, PR-AUC 0.551; event-level (any unhealthy hour in 12h) ROC-AUC <b>0.950</b>, PR-AUC 0.740.</li>
+      <li>Conditional DDPM beat IDW interpolation at the four held-out ozone stations: MAE <b>8.69 vs 9.06</b>, RMSE 13.11 vs 14.33.</li>
+      <li>NLP assistant: <b>21/21</b> checks passed for intent, location/status and grounded answer patterns in both LLM and template modes.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ============================== 2. WORK DIVISION ============================== -->
+<h2 class="page-break">2. Work Division Between the Two Team Members</h2>
+<p>
+  The project was split evenly between the two members (<b>50% / 50%</b>). Each work package has a primary owner who implemented and validated it, while the other member reviewed the outputs and supported integration. Both members co-led reporting and final integration testing.
+</p>
+
+<div class="split-bar avoid-break">
+  <div class="a">Youssef Hany — 50%</div>
+  <div class="b">50% — Abdelrhman Yasser</div>
+</div>
+
+<div class="two-col avoid-break" style="margin-bottom:10px">
+  <div class="person-box">
+    <h4>Youssef Hany <span class="pct">50%</span></h4>
+    <div class="who">ID 221005893 · Data engineering, tabular models, alerts, SHAP, NLP</div>
+    <ul>
+      <li><b>Data acquisition &amp; preprocessing (12%):</b> EPA AirData hourly PM2.5/ozone files 2022–2025 + monitor metadata; NASA POWER weather; California filtering, unit conversion, AQI targets; station selection and completeness checks.</li>
+      <li><b>Tabular models &amp; weather ablation (12%):</b> persistence, historical average, linear regression, random forest, XGBoost; with/without weather comparison.</li>
+      <li><b>Unhealthy-air alert classifier (8%):</b> pooled XGBoost classifier, 2024 threshold tuning, 2025 test and event-level evaluation.</li>
+      <li><b>Explainability (4%):</b> TreeSHAP analysis and summary plots for weather-enabled XGBoost.</li>
+      <li><b>NLP assistant &amp; evaluation (8%):</b> intent/location rules, grounded response templates, local Ollama <code>qwen3:4b-instruct</code> prompting, 21-question evaluation set.</li>
+      <li><b>Reporting &amp; integration review (6%):</b> co-lead documentation, cross-review and testing.</li>
+    </ul>
+  </div>
+  <div class="person-box">
+    <h4>Abdelrhman Yasser <span class="pct">50%</span></h4>
+    <div class="who">ID 221004349 · Features, sequence models, uncertainty, diffusion, deployment</div>
+    <ul>
+      <li><b>Feature engineering &amp; evaluation protocol (6%):</b> lags, 24-hour rolling statistics, calendar/weather features, sequence windows, strict 2022–2023 / 2024 / 2025 splits.</li>
+      <li><b>Sequence models &amp; model selection (11%):</b> PyTorch LSTM and compact generic N-BEATS, weather ablation, rank-based model selection.</li>
+      <li><b>Split-conformal uncertainty (7%):</b> 50/80/90% intervals, calibration on 2024 residuals, coverage evaluation on 2025, overall-AQI intervals.</li>
+      <li><b>Conditional DDPM heat maps (11%):</b> South Coast 32×32 grid, conditioned U-Net, residual-over-IDW parameterisation, DDIM sampling, held-out station evaluation.</li>
+      <li><b>Web apps, live pipeline &amp; deployment (9%):</b> Streamlit app, GitHub Pages static dashboard with in-browser chatbox, hourly GitHub Actions workflow using Open-Meteo live data.</li>
+      <li><b>Reporting &amp; integration review (6%):</b> co-lead documentation, cross-review and testing.</li>
+    </ul>
+  </div>
+</div>
+
+<h3>2.1 Work packages, owners and deliverables</h3>
+<table>
+  <thead>
+    <tr>
+      <th style="width:3%">#</th>
+      <th style="width:24%">Work package</th>
+      <th style="width:37%">Key deliverables / artefacts</th>
+      <th style="width:12%">Lead</th>
+      <th style="width:12%">Support &amp; review</th>
+      <th class="num" style="width:8%">Share</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>1</td><td>Data acquisition &amp; preprocessing</td><td>EPA hourly zips, annual monitor metadata, NASA POWER weather, station selection (15 time-series + 24 South Coast), hourly AQI panel, <code>scripts/01–04</code></td><td>Youssef Hany</td><td>Abdelrhman Yasser</td><td class="num">12%</td></tr>
+    <tr><td>2</td><td>Feature engineering &amp; evaluation protocol</td><td>Lags/rolling/calendar/weather features, sequence windows, 2022–23 / 2024 / 2025 splits, <code>aqf/features.py</code></td><td>Abdelrhman Yasser</td><td>Youssef Hany</td><td class="num">6%</td></tr>
+    <tr><td>3</td><td>Tabular models &amp; weather ablation</td><td>Persistence, historical average, linear regression, random forest, XGBoost; 48 model fits per model family; <code>scripts/05_train_models.py</code></td><td>Youssef Hany</td><td>Abdelrhman Yasser</td><td class="num">12%</td></tr>
+    <tr><td>4</td><td>Sequence models &amp; model selection</td><td>LSTM (hidden 48) and N-BEATS (3 blocks, hidden 128) in PyTorch; weather ablation; selected N-BEATS with weather</td><td>Abdelrhman Yasser</td><td>Youssef Hany</td><td class="num">11%</td></tr>
+    <tr><td>5</td><td>Conformal uncertainty</td><td>Per-horizon residual quantiles from 2024; 50/80/90% intervals for both pollutants and overall AQI; coverage tables</td><td>Abdelrhman Yasser</td><td>Youssef Hany</td><td class="num">7%</td></tr>
+    <tr><td>6</td><td>Unhealthy-air alert classifier</td><td>Pooled XGBoost classifier (3.0M training rows), threshold tuning on 2024, per-hour and event-level 2025 metrics; <code>scripts/06_train_alert.py</code></td><td>Youssef Hany</td><td>Abdelrhman Yasser</td><td class="num">8%</td></tr>
+    <tr><td>7</td><td>SHAP explainability</td><td>TreeSHAP attributions for PM2.5 and ozone XGBoost at horizons +1h and +6h; summary plots and importance table</td><td>Youssef Hany</td><td>Abdelrhman Yasser</td><td class="num">4%</td></tr>
+    <tr><td>8</td><td>Conditional DDPM heat maps</td><td>32×32 South Coast ozone grid, 9-channel conditioning, U-Net (base 24), 2000-step training, DDIM sampling, held-out station evaluation; <code>scripts/08_train_diffusion.py</code></td><td>Abdelrhman Yasser</td><td>Youssef Hany</td><td class="num">11%</td></tr>
+    <tr><td>9</td><td>NLP assistant &amp; evaluation</td><td>Intent/location parser, grounded templates, local Ollama <code>qwen3:4b-instruct</code> answer generation, fallback, 21-question test set; <code>aqf/nlp.py</code>, <code>scripts/10_eval_nlp.py</code></td><td>Youssef Hany</td><td>Abdelrhman Yasser</td><td class="num">8%</td></tr>
+    <tr><td>10</td><td>Web apps, chatbox, live pipeline &amp; deployment</td><td>Streamlit app, GitHub Pages dashboard + JS chatbox, Dockerfile, hourly GitHub Actions live update (<code>scripts/live_update.py</code>, <code>live_models/</code>)</td><td>Abdelrhman Yasser</td><td>Youssef Hany</td><td class="num">9%</td></tr>
+    <tr><td>11</td><td>Reporting, integration testing &amp; review</td><td>README, figures, this report, end-to-end verification of scripts, apps and live workflow</td><td colspan="2">Both (co-leads, 3% each)</td><td class="num">6%</td></tr>
+    <tr class="best"><td colspan="5">Total</td><td class="num">100%</td></tr>
+  </tbody>
+</table>
+<p class="caption">Youssef Hany: 12 + 12 + 8 + 4 + 8 + 3 + 3 = 50%. Abdelrhman Yasser: 6 + 11 + 7 + 11 + 9 + 3 + 3 = 50%. Shares are indicative effort weights agreed by both members.</p>
+
+<h3>2.2 Project phases</h3>
+<table>
+  <thead><tr><th style="width:16%">Phase</th><th style="width:46%">Main activities</th><th style="width:19%">Lead</th><th style="width:19%">Reviewer</th></tr></thead>
+  <tbody>
+    <tr><td>1 · Data</td><td>Download and clean 4 years of EPA PM2.5/ozone + NASA POWER weather; select 15 stations and South Coast ozone region; compute hourly AQI targets</td><td>Youssef Hany</td><td>Abdelrhman Yasser</td></tr>
+    <tr><td>2 · Modelling</td><td>Build features/splits; train baselines, linear, RF, XGBoost, LSTM, N-BEATS; weather ablation; model selection</td><td>Youssef (tabular) · Abdelrhman (sequence)</td><td>Cross-review</td></tr>
+    <tr><td>3 · Uncertainty &amp; alerts</td><td>Conformal intervals (2024 calibration → 2025 test); alert classifier, threshold tuning and event-level evaluation; SHAP</td><td>Abdelrhman (intervals) · Youssef (alerts, SHAP)</td><td>Cross-review</td></tr>
+    <tr><td>4 · Diffusion &amp; NLP</td><td>Conditional DDPM ozone fields; held-out station evaluation; NLP rules, grounded templates, local LLM and evaluation set</td><td>Abdelrhman (DDPM) · Youssef (NLP)</td><td>Cross-review</td></tr>
+    <tr><td>5 · Product &amp; report</td><td>Streamlit app, GitHub Pages dashboard + chatbox, hourly live pipeline, README, figures, this report</td><td>Abdelrhman (apps/live) · Both (report)</td><td>Both</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================== 3. DATA ============================== -->
+<h2 class="page-break">3. Data &amp; Preparation</h2>
+<table>
+  <thead><tr><th style="width:18%">Source</th><th style="width:48%">Content and use</th><th style="width:34%">Details</th></tr></thead>
+  <tbody>
+    <tr><td><b>US EPA AirData</b></td><td>Hourly ambient pollution observations: PM2.5 (parameter 88101, µg/m³) and ozone (parameter 44201, ppm → converted to ppb) for 2022–2025, plus annual monitor metadata for site names, cities and coordinates.</td><td>California rows (State Code 06), negative instrument noise clipped at 0, multiple POCs averaged per site-hour; aligned on a 35,064-hour UTC grid (4 local Pacific calendar years including 2024 leap year).</td></tr>
+    <tr><td><b>NASA POWER</b></td><td>Hourly meteorology per station: temperature (T2M), relative humidity (RH2M), wind speed (WS10M), wind direction (WD10M → u/v components), precipitation (PRECTOTCORR).</td><td>Point API, 2022-01-01 → 2026-01-01 UTC; 35 stations; complete records after small-gap filling.</td></tr>
+    <tr><td><b>Open-Meteo</b> (live mode only)</td><td>Air Quality API (PM2.5, ozone, provider US AQI) and Weather Forecast API (temperature, humidity, wind speed/direction, precipitation).</td><td>Free, no API key. Used by the browser refresh of live “now” values and by the hourly GitHub Actions workflow; not used for training/evaluation.</td></tr>
+    <tr><td><b>EPA AQI breakpoints</b></td><td>Official 2024 revision of PM2.5 breakpoints and ozone breakpoint table, applied to hourly concentrations (hourly AQI proxy).</td><td>Overall AQI = max of pollutant sub-indices; main pollutant = argmax. Official daily AQI uses 24h PM2.5 / 8h ozone averages — documented simplification.</td></tr>
+  </tbody>
+</table>
+
+<div class="two-col">
+  <div class="card">
+    <h3 style="margin-top:0">Stations</h3>
+    <p><b>Time-series stations (15):</b> selected for ≥ 80% hourly completeness for <i>both</i> pollutants over 2022–2025 with coverage of California's major air basins:</p>
+    <p class="small">Los Angeles – North Main Street · Anaheim · Mira Loma (Van Buren) · Rubidoux · Victorville – Park Avenue · Thousand Oaks · Santa Barbara · Fresno – Garland · Visalia – W. Ashland Ave · Sacramento – 1309 T Street · Stockton – University Park · Modesto – 14th Street · Salinas 3 · Santa Cruz · San Diego – Sherman Elementary</p>
+    <p><b>Diffusion region (24 ozone stations):</b> South Coast Air Basin urban box (lat 33.55–34.45, lon −118.75 to −116.75; Los Angeles, Orange, Riverside and San Bernardino counties) with ≥ 85% ozone completeness. Union of both sets = 35 unique stations.</p>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Evaluation protocol</h3>
+    <table style="margin-bottom:2px">
+      <thead><tr><th>Split</th><th>Years</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td>Train</td><td>2022–2023</td><td>Model fitting (sequence models hold out Dec 2023 for early stopping)</td></tr>
+        <tr><td>Calibration</td><td>2024</td><td>Conformal residual quantiles &amp; alert probability threshold only</td></tr>
+        <tr><td>Test</td><td>2025</td><td>Held-out evaluation (never used for fitting or tuning)</td></tr>
+      </tbody>
+    </table>
+    <p class="small" style="margin-bottom:0">Splits are assigned by local calendar year of the forecast origin. Historical study test origin: 10 May 2025 08:00 PDT case study; live mode origin advances hourly.</p>
+  </div>
+</div>
+
+<!-- ============================== 4. METHODS ============================== -->
+<h2>4. Methodology &amp; Models</h2>
+<h3>4.1 Features and weather ablation</h3>
+<ul>
+  <li><b>Tabular (direct per-horizon, h = 1…12):</b> 7 AQI lags (t…t−6, small gaps interpolated up to 6 h), 24-hour rolling mean and standard deviation, calendar features (hour, day of week, month, sin/cos hour and day-of-year), station index. Weather-enabled variants add 6 weather features at the target hour (temperature, humidity, wind speed, wind u, wind v, precipitation).</li>
+  <li><b>Sequence models:</b> 24-hour look-back window of normalised AQI, calendar sin/cos terms and past weather; weather variants also receive the next 12 hours of weather. Targets are the next 12 hourly AQI values (masked MSE for missing observations).</li>
+  <li><b>Weather ablation:</b> every learned model is trained twice — with and without weather features — to test whether weather improves forecasts. Persistence and historical average are weather-free baselines.</li>
+</ul>
+
+<h3>4.2 Forecasting models (7 methods)</h3>
+<table>
+  <thead><tr><th style="width:16%">Model</th><th style="width:47%">Implementation / configuration</th><th style="width:19%">Role</th><th style="width:18%">Weather variants</th></tr></thead>
+  <tbody>
+    <tr><td><b>Persistence</b></td><td>Last observed AQI carried forward for all horizons</td><td>Baseline</td><td>No weather</td></tr>
+    <tr><td><b>Historical average</b></td><td>Training-period mean AQI by station × local hour-of-day of the target hour</td><td>Climatology baseline</td><td>No weather</td></tr>
+    <tr><td><b>Linear regression</b></td><td>Standardised numeric features + one-hot station</td><td>Linear learned model</td><td>With / without</td></tr>
+    <tr><td><b>Random forest</b></td><td>50 trees, max depth 12, max_features 0.4, max_samples 0.5, min_samples_leaf 10</td><td>Nonlinear tree ensemble</td><td>With / without</td></tr>
+    <tr><td><b>XGBoost</b></td><td>300 trees, depth 6, learning rate 0.05, subsample/colsample 0.8, histogram tree method</td><td>Gradient boosting</td><td>With / without</td></tr>
+    <tr><td><b>LSTM</b></td><td>PyTorch; 1-layer LSTM hidden 48, station embedding (dim 4), future-weather MLP (16), 12 outputs; Adam 1e-3, batch 512, ≤ 12 epochs, early stopping</td><td>Recurrent sequence model</td><td>With / without</td></tr>
+    <tr><td><b>N-BEATS</b></td><td>PyTorch compact generic N-BEATS: 3 blocks, hidden 128, 24-hour AQI backcast, 12-hour forecast, exogenous station/calendar/future-weather covariates</td><td>MLP residual-stack model (selected)</td><td>With / without</td></tr>
+  </tbody>
+</table>
+<p class="small">Tabular models use 12 separate direct models per (model, pollutant, weather) combination — one per horizon; sequence models are single 12-output models. The selected approach is <b>N-BEATS with weather</b> (rank 1 for both pollutants).</p>
+
+<h3>4.3 Uncertainty, alerts, explainability, diffusion and NLP</h3>
+<div class="two-col">
+  <div class="card">
+    <p><b>Split-conformal prediction intervals.</b> For each horizon, residuals y − ŷ on the 2024 calibration year give lower/upper quantiles for 50%, 80% and 90% coverage. Quantiles are applied unchanged to 2025; empirical coverage and mean width are reported per horizon. For the selected N-BEATS model, intervals are also calibrated directly on the combined overall AQI forecast (max of PM2.5 and ozone sub-indices).</p>
+    <p style="margin-bottom:0"><b>Unhealthy-air alert classifier.</b> One pooled XGBoost classifier over horizons 1–12 with features from both pollutants' lags/rolling stats, calendar, station, target-hour weather and horizon. Target: overall AQI &gt; 100 (unhealthy for sensitive groups). Probability threshold tuned on 2024 to maximise F1, applied unchanged to 2025; evaluated per hour and per forecast origin (any unhealthy hour in the next 12 hours). Training rows: 2,985,155; calibration: 1,519,514; test: 1,504,936.</p>
+  </div>
+  <div class="card">
+    <p><b>SHAP explainability.</b> Exact TreeSHAP contributions (XGBoost <code>pred_contribs</code>) for the weather-enabled XGBoost models at horizons +1h and +6h on 2,000 sampled test rows; summarised as mean |SHAP| and summary plots.</p>
+    <p><b>Conditional DDPM heat maps.</b> Region: South Coast Air Basin (24 ozone stations). Grid 32×32. Conditioning channels (9): sparse station ozone-AQI values, availability mask, IDW prior field of available stations, 4 IDW weather grids (temperature, humidity, wind u, wind v), local hour sin/cos. U-Net base 24 channels (~496k parameters), linear-noise DDPM with T = 200, trained 2,000 steps (batch 32); DDIM sampling in 25 steps. Diffusion runs on the residual above the IDW prior, which is added back during sampling. Targets are hourly ozone-AQI fields (IDW of all reporting stations); during training each station is randomly hidden with probability 0.25. Evaluated at 4 held-out stations (West Los Angeles, Pasadena, Fontana, Temecula) on 160 test hours in 2025 with 4 samples per field.</p>
+    <p style="margin-bottom:0"><b>NLP assistant.</b> Rule-based intent classification (overall, best time, unhealthy alert, main pollutant, peak, current conditions, uncertainty, other) and location resolution (station, city, site-name aliases, out-of-coverage detection, map-selected default). Answers are built from the retrieved forecast values; the Streamlit app additionally sends compact forecast context to the local Ollama model <code>qwen3:4b-instruct</code>, with a grounded template fallback when Ollama is unavailable. The static-site chatbox is a JavaScript port of the rule/template engine and runs fully in the browser.</p>
+  </div>
+</div>
+
+<!-- ============================== 5. RESULTS ============================== -->
+<h2>5. Results</h2>
+<h3>5.1 Point forecasts — held-out test year 2025 (mean over horizons 1–12)</h3>
+<table>
+  <thead>
+    <tr>
+      <th style="width:24%">Model</th><th style="width:19%">Weather setting</th>
+      <th class="num">PM2.5 MAE</th><th class="num">PM2.5 RMSE</th>
+      <th class="num">Ozone MAE</th><th class="num">Ozone RMSE</th>
+      <th class="num" style="width:13%">Rank (both pollutants)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr class="best"><td>N-BEATS ★</td><td>with weather</td><td class="num">10.31</td><td class="num">13.87</td><td class="num">5.46</td><td class="num">8.51</td><td class="num">1 / 1</td></tr>
+    <tr><td>XGBoost</td><td>with weather</td><td class="num">10.35</td><td class="num">13.86</td><td class="num">5.62</td><td class="num">8.65</td><td class="num">2 / 2</td></tr>
+    <tr><td>LSTM</td><td>with weather</td><td class="num">10.41</td><td class="num">13.97</td><td class="num">5.66</td><td class="num">8.59</td><td class="num">3 / 3</td></tr>
+    <tr><td>Random forest</td><td>with weather</td><td class="num">10.62</td><td class="num">14.20</td><td class="num">5.84</td><td class="num">9.02</td><td class="num">4 / 4</td></tr>
+    <tr><td>Linear regression</td><td>with weather</td><td class="num">11.23</td><td class="num">14.96</td><td class="num">7.50</td><td class="num">10.97</td><td class="num">9 / 9</td></tr>
+    <tr><td>Persistence</td><td>none (baseline)</td><td class="num">13.48</td><td class="num">18.39</td><td class="num">14.99</td><td class="num">22.96</td><td class="num">11 / 12</td></tr>
+    <tr><td>Historical average</td><td>none (baseline)</td><td class="num">16.45</td><td class="num">21.08</td><td class="num">10.95</td><td class="num">16.03</td><td class="num">12 / 11</td></tr>
+  </tbody>
+</table>
+<p class="caption">Selected approach: N-BEATS with weather. Combined overall-AQI forecast: mean test MAE <b>9.14</b> (6.18 at +1h → 10.09 at +12h), mean RMSE <b>13.35</b>. All errors in AQI points.</p>
+
+<div class="fig avoid-break">
+  <img src="../artifacts/figures/model_comparison.png" alt="Mean test MAE by model for PM2.5 and ozone" style="width:96%" />
+  <div class="cap">Figure 1 — Mean test MAE over horizons 1–12 (2025). Blue: learned models with weather; grey: baselines.</div>
+</div>
+
+<h3>5.2 Weather ablation — mean test MAE (with weather → without weather)</h3>
+<table>
+  <thead><tr><th style="width:28%">Model</th><th class="num">PM2.5 MAE with → without</th><th class="num">Change</th><th class="num">Ozone MAE with → without</th><th class="num">Change</th></tr></thead>
+  <tbody>
+    <tr><td>Linear regression</td><td class="num">11.24 → 11.39</td><td class="num">−0.15</td><td class="num">7.50 → 7.65</td><td class="num">−0.16</td></tr>
+    <tr><td>Random forest</td><td class="num">10.62 → 10.98</td><td class="num">−0.35</td><td class="num">5.84 → 6.20</td><td class="num">−0.36</td></tr>
+    <tr><td>XGBoost</td><td class="num">10.35 → 10.91</td><td class="num">−0.56</td><td class="num">5.62 → 6.06</td><td class="num">−0.44</td></tr>
+    <tr><td>LSTM</td><td class="num">10.41 → 10.89</td><td class="num">−0.47</td><td class="num">5.66 → 6.39</td><td class="num">−0.73</td></tr>
+    <tr><td>N-BEATS</td><td class="num">10.31 → 10.82</td><td class="num">−0.52</td><td class="num">5.46 → 6.03</td><td class="num">−0.57</td></tr>
+  </tbody>
+</table>
+<p class="caption">Weather features improve every learned model on both pollutants; negative change means lower (better) MAE with weather.</p>
+
+<div class="avoid-break">
+<h3>5.3 Prediction intervals for overall AQI — split conformal, selected N-BEATS</h3>
+<div class="two-col">
+  <div>
+    <table>
+      <thead><tr><th>Nominal level</th><th class="num">Mean test coverage</th><th class="num">Range over horizons</th><th class="num">Mean width (AQI)</th></tr></thead>
+      <tbody>
+        <tr><td>50%</td><td class="num">51.4%</td><td class="num">51.1–51.6%</td><td class="num">13.3</td></tr>
+        <tr><td>80%</td><td class="num">81.6%</td><td class="num">81.4–81.7%</td><td class="num">29.6</td></tr>
+        <tr><td>90%</td><td class="num">91.2%</td><td class="num">91.0–91.4%</td><td class="num">41.9</td></tr>
+      </tbody>
+    </table>
+    <p class="caption">Residual quantiles from 2024 applied unchanged to 2025; coverage is close to nominal at every horizon (12 horizons, ~124k test rows each).</p>
+  </div>
+  <div class="fig avoid-break" style="margin-top:0">
+    <img src="../artifacts/figures/forecast_example.png" alt="Example 12-hour forecasts with intervals" style="width:100%" />
+    <div class="cap">Figure 2 — 12-hour forecasts at the 10 May 2025 08:00 PDT case-study origin with 50/80/90% intervals and pollutant sub-indices.</div>
+  </div>
+</div>
+</div>
+
+<h3>5.4 Unhealthy-air alert classifier (overall AQI &gt; 100 at hour t+h)</h3>
+<table>
+  <thead><tr><th style="width:50%">Metric (test 2025, threshold 0.25 tuned on 2024)</th><th class="num">Value</th><th style="width:50%">Metric</th><th class="num">Value</th></tr></thead>
+  <tbody>
+    <tr><td>ROC-AUC (per hour)</td><td class="num">0.965</td><td>Test positive rate (per hour)</td><td class="num">2.57%</td></tr>
+    <tr><td>PR-AUC (per hour)</td><td class="num">0.551</td><td>Precision @ 0.25</td><td class="num">0.500</td></tr>
+    <tr><td>Brier score (per hour)</td><td class="num">0.016</td><td>Recall @ 0.25</td><td class="num">0.563</td></tr>
+    <tr><td>Event-level ROC-AUC (any unhealthy hour in next 12h)</td><td class="num">0.950</td><td>F1 @ 0.25</td><td class="num">0.529</td></tr>
+    <tr><td>Event-level PR-AUC</td><td class="num">0.740</td><td>Event precision / recall / F1 @ 0.25</td><td class="num">0.734 / 0.588 / 0.653</td></tr>
+  </tbody>
+</table>
+<p class="caption">Event-level test origins: 125,747 (positive rate 9.23%). Confusion counts at threshold 0.25: TP 21,731 · FP 21,762 · TN 1,444,545 · FN 16,898.</p>
+
+<h3>5.5 Conditional DDPM ozone heat map — held-out stations</h3>
+<div class="two-col">
+  <div>
+    <table>
+      <thead><tr><th>Station (held out)</th><th class="num">DDPM MAE</th><th class="num">IDW MAE</th><th class="num">DDPM RMSE</th><th class="num">IDW RMSE</th></tr></thead>
+      <tbody>
+        <tr><td>West Los Angeles</td><td class="num">7.91</td><td class="num">8.22</td><td class="num">11.68</td><td class="num">12.90</td></tr>
+        <tr><td>Pasadena</td><td class="num">6.35</td><td class="num">5.92</td><td class="num">9.23</td><td class="num">9.02</td></tr>
+        <tr><td>Fontana</td><td class="num">9.02</td><td class="num">9.40</td><td class="num">13.51</td><td class="num">13.26</td></tr>
+        <tr><td>Temecula</td><td class="num">11.50</td><td class="num">12.71</td><td class="num">16.83</td><td class="num">19.94</td></tr>
+        <tr class="best"><td>Overall mean</td><td class="num">8.69</td><td class="num">9.06</td><td class="num">13.11</td><td class="num">14.33</td></tr>
+      </tbody>
+    </table>
+    <p class="caption">160 test hours in 2025, 4 DDPM samples per field, 640 held-out observations. Overall bias: DDPM 0.17 vs IDW 1.74 AQI. Mean sample std 4.61 AQI; correlation between sample std and |error| = 0.30. DDPM beats IDW at 3 of 4 held-out stations.</p>
+  </div>
+  <div class="fig avoid-break" style="margin-top:0">
+    <img src="../artifacts/figures/diffusion_example.png" alt="Conditional DDPM field example" style="width:100%" />
+    <div class="cap">Figure 3 — Reference field (IDW of all stations), DDPM mean and uncertainty (conditioned on the remaining stations), and IDW baseline at a held-out test hour.</div>
+  </div>
+</div>
+
+<h3>5.6 SHAP feature importance (weather-enabled XGBoost, horizon +6h)</h3>
+<table>
+  <thead><tr><th style="width:8%">Rank</th><th style="width:46%">PM2.5 AQI — feature (mean |SHAP|, AQI points)</th><th style="width:46%">Ozone AQI — feature (mean |SHAP|, AQI points)</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>24-hour rolling mean (7.25)</td><td>hour-of-day sine (3.92)</td></tr>
+    <tr><td>2</td><td>current AQI lag, lag_0 (4.63)</td><td>temperature (3.90)</td></tr>
+    <tr><td>3</td><td>local hour (2.26)</td><td>24-hour rolling mean (3.16)</td></tr>
+    <tr><td>4</td><td>wind speed (1.61)</td><td>current AQI lag, lag_0 (2.74)</td></tr>
+    <tr><td>5</td><td>precipitation (1.32)</td><td>hour-of-day cosine (2.65)</td></tr>
+    <tr><td>6</td><td>station index (1.23)</td><td>zonal wind, wind_u (1.93)</td></tr>
+  </tbody>
+</table>
+<div class="two-col avoid-break">
+  <div class="fig" style="margin-top:0"><img src="../artifacts/figures/shap_summary_pm25.png" alt="SHAP summary PM2.5" style="width:92%" /><div class="cap">Figure 4a — SHAP summary, PM2.5 AQI, horizon +6h.</div></div>
+  <div class="fig" style="margin-top:0"><img src="../artifacts/figures/shap_summary_ozone.png" alt="SHAP summary ozone" style="width:92%" /><div class="cap">Figure 4b — SHAP summary, ozone AQI, horizon +6h.</div></div>
+</div>
+
+<h3>5.7 NLP assistant evaluation (21 labelled questions)</h3>
+<table>
+  <thead><tr><th style="width:38%">Mode</th><th class="num">Intent accuracy</th><th class="num">Location / status accuracy</th><th class="num">Grounded answer checks</th><th class="num">All checks</th></tr></thead>
+  <tbody>
+    <tr><td>Local LLM pipeline (<code>qwen3:4b-instruct</code> + rules, Streamlit app)</td><td class="num">100%</td><td class="num">100%</td><td class="num">100%</td><td class="num">21/21</td></tr>
+    <tr><td>Rule-based + grounded templates (static chatbox logic / fallback)</td><td class="num">100%</td><td class="num">100%</td><td class="num">100%</td><td class="num">21/21</td></tr>
+  </tbody>
+</table>
+<p class="caption">LLM mode used the local model for 17 answers and the grounded template for 4 (unavailable locations / ask-for-location). The static chatbox identifies intent and location in the browser and builds answers from the active live or historical forecast; nothing is pre-saved. Test set covers all intents, 13 known locations, 3 out-of-coverage places and default-station behaviour (small, purpose-built set).</p>
+
+<!-- ============================== 6. SYSTEM ============================== -->
+<h2 class="page-break">6. System Implementation, Live Mode &amp; Deployment</h2>
+<div class="two-col">
+  <div class="card">
+    <h3 style="margin-top:0">Applications &amp; links</h3>
+    <ul>
+      <li><b>Live dashboard (GitHub Pages):</b> <span class="small">https://abdelrhman632.github.io/air-quality-forecasting/</span> — Leaflet station map, Plotly forecast chart with intervals, hourly table, DDPM heat-map overlay, evaluation tabs and an in-browser chatbox.</li>
+      <li><b>Two modes:</b> <span class="pill green">Live forecast</span> live “now” fetched from the free Open-Meteo Air Quality API on every page load; 12-hour forecast, intervals, alerts and heat maps regenerated hourly by GitHub Actions using Open-Meteo inputs + weather forecasts. <span class="pill amber">Historical case study</span> replay of 10 May 2025 08:00 PDT (EPA AirData observations, NASA POWER weather) — clearly labelled “at origin (observed)”, not today's conditions.</li>
+      <li><b>Streamlit app:</b> <code>streamlit run app.py</code> (or Docker image via included <code>Dockerfile</code>) — map, chart, live chat with local Ollama <code>qwen3:4b-instruct</code>, model-evaluation dashboard; historical case-study data.</li>
+      <li><b>Chatbox:</b> <code>docs/chat.js</code> — JavaScript port of the intent/location rules and grounded answer templates; answers are generated at question time from the active dataset (live or historical), the selected station, and browser-refreshed live “now” values. Example question chips are shortcuts only, not pre-answered.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Live data pipeline (hourly)</h3>
+    <ol>
+      <li><b>GitHub Actions</b> workflow <code>.github/workflows/live-update.yml</code> runs at :17 UTC (and on manual dispatch; first run succeeded on 25 Dec 2026 at 14:26 UTC).</li>
+      <li><code>scripts/live_update.py</code> downloads Open-Meteo hourly PM2.5, ozone and US AQI (past 2 days + forecast window) and Open-Meteo weather forecasts (temperature, humidity, wind speed/direction, precipitation) for 35 stations.</li>
+      <li>Converts concentrations to EPA hourly AQI sub-indices, builds 24-hour lags/rolling features and local calendar fields.</li>
+      <li>Runs the committed models in <code>live_models/</code> (~21 MB): N-BEATS (PM2.5 &amp; ozone, with weather), alert classifier, 12 auxiliary region ozone XGBoost models and the conditional DDPM (6 samples).</li>
+      <li>Applies 2024-calibrated conformal quantiles; writes <code>docs/data/live.json</code>, <code>live_heatmaps.json</code> and 24 heat-map PNG layers; commits them; GitHub Pages redeploys automatically.</li>
+    </ol>
+    <p class="small" style="margin-bottom:0"><b>Live caveat:</b> Open-Meteo air quality is CAMS-model-based and differs from monitor networks / IQAir / EPA NowCast; live forecasts use Open-Meteo inputs instead of EPA monitors + NASA POWER, so they are shifted relative to the training distribution and should be read as model estimates.</p>
+  </div>
+</div>
+
+<div class="fig avoid-break">
+  <img src="../artifacts/figures/static_live_screenshot.png" alt="Live dashboard screenshot" style="width:88%" />
+  <div class="cap">Figure 5 — Live dashboard (GitHub Pages): mode switch, live “now” from Open-Meteo, 12-hour N-BEATS forecast and chatbox.</div>
+</div>
+
+<h3>6.1 Repository structure and reproducibility</h3>
+<pre style="font-family:Consolas,monospace;font-size:7.9pt;line-height:1.35;background:#0b2545;color:#e6f2fb;border-radius:8px;padding:10px 12px;white-space:pre-wrap;margin:4px 0 8px">air-quality-forecasting/
+├── app.py                         Streamlit app (map, chart, live local-LLM chat, evaluation)
+├── Dockerfile · requirements*.txt Docker image + runtime / full / live dependency sets
+├── .github/workflows/live-update.yml   hourly live forecast GitHub Action
+├── live_models/                   compact committed models for live inference (~21 MB)
+├── docs/                          GitHub Pages dashboard: index.html, style.css, app.js, chat.js,
+│                                  data/ (forecasts, live, heat maps, evaluation) · figures/
+├── aqf/                           config, aqi, data, features, models, alert, diffusion, forecast, nlp
+├── scripts/                       01_download_epa … 12_build_static_site, live_update.py
+├── artifacts/                     forecasts.json, heatmaps.npz, metrics/, figures/ (committed results)
+├── reports/                       this PDF report + HTML source
+├── tests/test_core.py             offline unit tests (AQI breakpoints, NLP rules)
+└── data/                          raw + processed data (git-ignored; rebuilt by scripts 01–04)</pre>
+<p class="small">
+  <b>Reproduce:</b> <code>pip install -r requirements-full.txt</code> then <code>scripts/01_download_epa.py</code> → <code>02_prepare_stations.py</code> → <code>03_download_weather.py</code> → <code>04_build_dataset.py</code> → <code>05_train_models.py</code> → <code>06_train_alert.py</code> → <code>07_explain_shap.py</code> → <code>08_train_diffusion.py</code> → <code>09_build_forecasts.py</code> → <code>10_eval_nlp.py</code> → <code>11_make_figures.py</code> → <code>12_build_static_site.py</code>. Runtime on a 16-thread CPU: data ~10 min, models ~21 min, DDPM ~12 min, rest ~5 min (~1.5 GB disk). Live data: <code>python scripts/live_update.py</code> or the hourly Action. Tests: <code>python -m unittest tests.test_core -v</code>. Demo: <code>streamlit run app.py</code>.
+</p>
+
+<!-- ============================== 7. LIMITATIONS & CONCLUSION ============================== -->
+<h2 class="page-break">7. Limitations, Conclusions &amp; Contribution Statement</h2>
+<div class="two-col">
+  <div class="card">
+    <h3 style="margin-top:0">Limitations &amp; notes</h3>
+    <ul>
+      <li><b>Hourly AQI proxy:</b> official AQI averaging windows (24h PM2.5, 8h ozone) are not applied; EPA breakpoints are applied to hourly values. This and provider differences explain why values differ from IQAir or EPA NowCast.</li>
+      <li><b>Oracle weather in the historical study:</b> target-hour weather is NASA POWER reanalysis; the live workflow uses actual Open-Meteo forecasts instead.</li>
+      <li><b>Live mode:</b> Open-Meteo CAMS-based inputs are not EPA monitor records (nearby stations can share grid values); live forecasts are model estimates and can differ from the historical evaluation and from other providers' forecasts.</li>
+      <li><b>Extreme episodes:</b> AQI regressors smooth extremes; the separate alert classifier can flag elevated unhealthy-air probability even when the smoothed AQI forecast peaks below 100.</li>
+      <li><b>Coverage:</b> 15 California stations with ≥ 80% completeness for both pollutants; other locations return “unavailable”.</li>
+      <li><b>Diffusion:</b> coarse 32×32 grid, IDW-derived fields, evaluated at four held-out stations — an MVP spatial model, not an operational dispersion model.</li>
+      <li><b>Chatbox/LLM:</b> static chatbox is deterministic English templates grounded on the active forecast; the Streamlit app adds local <code>qwen3:4b-instruct</code> free-form answers with fallback.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Conclusions</h3>
+    <ul>
+      <li>All seven forecasting approaches were implemented and evaluated under one protocol; N-BEATS with weather performed best on both pollutants (PM2.5 MAE 10.31, ozone MAE 5.46), with XGBoost and LSTM close behind.</li>
+      <li>Weather features consistently improved every learned model, confirming their value for short-range AQI forecasting.</li>
+      <li>Split-conformal intervals achieved near-nominal coverage at every horizon, giving trustworthy uncertainty ranges for the selected model.</li>
+      <li>The alert classifier separated unhealthy hours well (ROC-AUC 0.965 per hour; 0.950 event-level) despite a 2.6% positive rate.</li>
+      <li>The residual conditional DDPM produced spatially coherent ozone fields and uncertainty maps, slightly outperforming IDW at held-out stations.</li>
+      <li>The system is deployed end-to-end: a live + historical dashboard with an interactive chatbox on GitHub Pages, an hourly automated live pipeline, and a Streamlit app with local-LLM chat.</li>
+    </ul>
+    <h3>Contribution statement</h3>
+    <p class="small" style="margin-bottom:4px">We confirm that the work was divided equally between the two team members (50% / 50%) as detailed in Section 2, and that both members reviewed and approved the final system, results and report.</p>
+    <div class="sig">
+      <div><b>Youssef Hany</b><br/>ID 221005893 · 50%</div>
+      <div><b>Abdelrhman Yasser</b><br/>ID 221004349 · 50%</div>
+    </div>
+  </div>
+</div>
+
+<h3>References &amp; data sources</h3>
+<p class="small" style="margin-bottom:0">
+  1. US Environmental Protection Agency — AirData: Download Files (hourly PM2.5 &amp; ozone, monitor metadata, AQI breakpoints), https://aqs.epa.gov/aqsweb/airdata/download_files.html &amp; https://www.epa.gov/aqs.<br/>
+  2. NASA POWER — Hourly meteorology API (T2M, RH2M, WS10M, WD10M, PRECTOTCORR), https://power.larc.nasa.gov/.<br/>
+  3. Open-Meteo — Air Quality API &amp; Weather Forecast API (live mode), https://open-meteo.com/.<br/>
+  4. US EPA — Air Quality Index (AQI) 2024 PM2.5 breakpoint revision, AQS AQI breakpoints table.<br/>
+  5. Project repository, results and live dashboard — https://github.com/abdelrhman632/air-quality-forecasting · https://abdelrhman632.github.io/air-quality-forecasting/.
+</p>
+
+</body>
+</html>
