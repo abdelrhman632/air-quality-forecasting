@@ -1,8 +1,9 @@
 """Build the static GitHub Pages dashboard (docs/) from the committed artifacts.
 
-docs/index.html, docs/style.css and docs/app.js are hand-written; this script
-populates docs/data, docs/figures (forecasts, heat-map image layers, evaluation
-tables and pre-generated local-LLM Q&A examples).
+docs/index.html, docs/style.css, docs/app.js and docs/chat.js are hand-written;
+this script populates docs/data and docs/figures (forecasts, heat-map image
+layers and evaluation tables). The chatbox runs client-side from the exported
+forecasts.json (grounded rule-based answers, plus an optional in-browser LLM).
 """
 from __future__ import annotations
 
@@ -20,7 +21,6 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from aqf.config import ARTIFACTS  # noqa: E402
-from aqf.nlp import OllamaClient, answer_question, load_forecasts  # noqa: E402
 
 DOCS = ROOT / "docs"
 DATA_DIR = DOCS / "data"
@@ -35,22 +35,6 @@ FIGURES_TO_COPY = [
     "diffusion_example.png",
     "heatmap_forecast_example.png",
 ]
-
-QA_QUESTIONS = [
-    ("What will the air quality be like in Los Angeles over the next 12 hours?", None),
-    ("When is the best time to go outside in Fresno?", None),
-    ("Will the air become unhealthy later in Rubidoux?", None),
-    ("Which pollutant is driving the air quality in Mira Loma?", None),
-    ("When will the AQI peak in San Diego?", None),
-    ("How uncertain is the forecast for Sacramento?", None),
-    ("What is the air quality like right now in Salinas?", None),
-    ("When is the best time to go outside in Anaheim?", None),
-    ("When is the best time to go outside?", "06-019-0011"),
-    ("What is the air quality like in the next 12 hours?", "06-019-0011"),
-    ("What is the air quality in New York right now?", None),
-    ("Is the air healthy in Paris tomorrow?", None),
-]
-
 
 def rgba_layer(field: np.ndarray, vmax: float, cmap_name: str, alpha: float = 0.62, upscale: int = 8) -> Image.Image:
     cmap = colormaps[cmap_name]
@@ -116,34 +100,11 @@ def build_evaluation() -> dict:
     }
 
 
-def build_qa_examples(forecasts: dict) -> list[dict]:
-    client = OllamaClient()
-    llm_up = client.available()
-    items = []
-    for question, default_station in QA_QUESTIONS:
-        res = answer_question(
-            question, forecasts=forecasts, default_station_id=default_station,
-            use_llm=llm_up, client=client if llm_up else None,
-        )
-        items.append(
-            {
-                "question": question,
-                "answer": res["answer"],
-                "intent": res["intent"],
-                "city": res.get("city"),
-                "status": res["status"],
-                "method": res["method"],
-            }
-        )
-        print(f"  QA [{res['method']:<8}] {question[:70]}")
-    return items
-
-
 def main() -> None:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     FIG_DIR.mkdir(parents=True, exist_ok=True)
 
-    forecasts = load_forecasts()
+    forecasts = json.loads((ARTIFACTS / "forecasts.json").read_text())
     shutil.copyfile(ARTIFACTS / "forecasts.json", DATA_DIR / "forecasts.json")
     hm_meta = build_heatmaps(forecasts)
     print(f"Heat-map layers written ({hm_meta['mean_vmax']=} AQI, {hm_meta['std_vmax']=} AQI)")
@@ -152,9 +113,10 @@ def main() -> None:
     (DATA_DIR / "evaluation.json").write_text(json.dumps(evaluation))
     print("evaluation.json written")
 
-    qa = build_qa_examples(forecasts)
-    (DATA_DIR / "qa_examples.json").write_text(json.dumps(qa, indent=2))
-    print(f"qa_examples.json written ({len(qa)} items)")
+    # remove obsolete pre-generated Q&A file from earlier builds (chat is now interactive)
+    for old in (DATA_DIR / "qa_examples.json",):
+        if old.exists():
+            old.unlink()
 
     for name in FIGURES_TO_COPY:
         src = ARTIFACTS / "figures" / name

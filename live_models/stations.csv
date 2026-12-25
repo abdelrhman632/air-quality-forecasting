@@ -1,0 +1,36 @@
+station_id,site_name,address,city,county,cbsa,lat,lon,in_timeseries,in_diffusion,role,pm25_coverage,ozone_coverage,display_name
+06-019-0011,Fresno - Garland,"3727 N FIRST ST, FRESNO",Fresno,Fresno,"Fresno, CA",36.78538,-119.77321,True,False,timeseries,0.9541,0.9376,Fresno - Garland
+06-037-0016,Glendora,"840 LAUREL, GLENDORA",Glendora,Los Angeles,"Los Angeles-Long Beach-Anaheim, CA",34.14435,-117.85036,False,True,diffusion,0.0,0.9695,Glendora
+06-037-0113,West Los Angeles,"VA HOSPITAL, WEST LOS ANGELES",West Los Angeles,Los Angeles,"Los Angeles-Long Beach-Anaheim, CA",34.05111,-118.45636,False,True,diffusion,0.0,0.9759,West Los Angeles
+06-037-1103,Los Angeles-North Main Street,"1630 N MAIN ST, LOS ANGELES",Los Angeles,Los Angeles,"Los Angeles-Long Beach-Anaheim, CA",34.06659,-118.22688,True,True,both,0.9797,0.9853,Los Angeles-North Main Street
+06-037-1201,Reseda,"18330 GAULT ST., RESEDA",Reseda,Los Angeles,"Los Angeles-Long Beach-Anaheim, CA",34.19925,-118.53276,False,True,diffusion,0.0,0.9713,Reseda
+06-037-1302,Compton,700 North Bullis Road,Compton,Los Angeles,"Los Angeles-Long Beach-Anaheim, CA",33.901389,-118.205,False,True,diffusion,0.4772,0.9694,Compton
+06-037-1602,Pico Rivera #2,"4144 SAN GABRIEL RIVER PKWY, PICO RIVERA",Pico Rivera,Los Angeles,"Los Angeles-Long Beach-Anaheim, CA",34.01029,-118.0685,False,True,diffusion,0.0,0.9683,Pico Rivera #2
+06-037-1701,Pomona,"924 N. GAREY AVE., POMONA",Pomona,Los Angeles,"Los Angeles-Long Beach-Anaheim, CA",34.06703,-117.7514,False,True,diffusion,0.0,0.9808,Pomona
+06-037-2005,Pasadena,"752 S. WILSON AVE., PASADENA",Pasadena,Los Angeles,"Los Angeles-Long Beach-Anaheim, CA",34.1326,-118.1272,False,True,diffusion,0.0,0.9849,Pasadena
+06-037-4009,Signal Hill (LBSH),1710 E. 20th Street,Signal Hill,Los Angeles,"Los Angeles-Long Beach-Anaheim, CA",33.793713,-118.171019,False,True,diffusion,0.9132,0.9717,Signal Hill (LBSH)
+06-037-4010,North Hollywood (NOHO),10659 W. Delano Street,Los Angeles,Los Angeles,"Los Angeles-Long Beach-Anaheim, CA",34.181977,-118.363036,False,True,diffusion,0.0,0.9894,North Hollywood (NOHO) (Los Angeles)
+06-037-6012,Santa Clarita,"22224 PLACERITA CANYON RD, SANTA CLARITA",Santa Clarita,Los Angeles,"Los Angeles-Long Beach-Anaheim, CA",34.38344,-118.5284,False,True,diffusion,0.0,0.9796,Santa Clarita
+06-053-1003,Salinas 3,867 E. LAUREL Dr,Salinas,Monterey,"Salinas, CA",36.694261,-121.623271,True,False,timeseries,0.9821,0.9753,Salinas 3
+06-059-0007,Anaheim,1630 W. PAMPAS LANE,Anaheim,Orange,"Los Angeles-Long Beach-Anaheim, CA",33.83062,-117.93845,True,True,both,0.9685,0.9769,Anaheim
+06-059-5001,La Habra,"621 W. LAMBERT, LA HABRA",La Habra,Orange,"Los Angeles-Long Beach-Anaheim, CA",33.92513,-117.95264,False,True,diffusion,0.0,0.9811,La Habra
+06-065-0012,Banning Airport,"200 S. HATHAWAY ST., BANNING CA",Banning,Riverside,"Riverside-San Bernardino-Ontario, CA",33.92086,-116.85841,False,True,diffusion,0.0,0.9919,Banning Airport
+06-065-0016,Temecula,"33700 Borel Road, Winchester, CA 92596",Temecula,Riverside,"Riverside-San Bernardino-Ontario, CA",33.583018,-117.072202,False,True,diffusion,0.0,0.9788,Temecula
+06-065-1016,Morongo Air Monitoring Station,"12160 Santiago Rd. Banning, CA 92220",Banning,Riverside,"Riverside-San Bernardino-Ontario, CA",33.944713,-116.830074,False,True,diffusion,0.9457,0.9382,Morongo Air Monitoring Station (Banning)
+06-065-8001,Rubidoux,"5888 MISSION BLVD., RUBIDOUX",Rubidoux,Riverside,"Riverside-San Bernardino-Ontario, CA",33.99958,-117.41601,True,True,both,0.9753,0.9813,Rubidoux
+06-065-8005,Mira Loma (Van Buren),5130 POINSETTIA PLACE,Mira Loma,Riverside,"Riverside-San Bernardino-Ontario, CA",33.99636,-117.4924,True,True,both,0.9767,0.9854,Mira Loma (Van Buren)
+06-065-9001,Lake Elsinore,"506 W FLINT ST, LAKE ELSINORE",Lake Elsinore,Riverside,"Riverside-San Bernardino-Ontario, CA",33.67649,-117.33098,False,True,diffusion,0.0,0.9785,Lake Elsinore
+06-067-0010,Sacramento-1309 T Street,"1309 T ST., SACRAMENTO, CA. 95814",Sacramento,Sacramento,"Sacramento--Roseville--Arden-Arcade, CA",38.56844,-121.49311,True,False,timeseries,0.9482,0.9195,Sacramento-1309 T Street
+06-071-0005,Crestline,"LAKE GREGORY-LAKE DR, CRESTLINE",Crestline,San Bernardino,"Riverside-San Bernardino-Ontario, CA",34.2431,-117.27235,False,True,diffusion,0.0,0.986,Crestline
+06-071-0306,Victorville-Park Avenue,"14306 PARK AVE., VICTORVILLE, CA",Victorville,San Bernardino,"Riverside-San Bernardino-Ontario, CA",34.510961,-117.32554,True,False,timeseries,0.9791,0.9116,Victorville-Park Avenue
+06-071-2002,Fontana,"14360 ARROW BLVD., FONTANA",Fontana,San Bernardino,"Riverside-San Bernardino-Ontario, CA",34.10002,-117.49201,False,True,diffusion,0.0,0.9746,Fontana
+06-071-4001,Hesperia-Olive Street,"17288 OLIVE ST., HESPERIA",Hesperia,San Bernardino,"Riverside-San Bernardino-Ontario, CA",34.41651,-117.28563,False,True,diffusion,0.0,0.9437,Hesperia-Olive Street
+06-071-4003,Redlands,"500 N. DEARBORN, REDLANDS, CA. 92373",Redlands,San Bernardino,"Riverside-San Bernardino-Ontario, CA",34.05977,-117.14731,False,True,diffusion,0.0,0.9952,Redlands
+06-071-9004,San Bernardino,"24302 4TH ST., SAN BERNARDINO, CA.",San Bernardino,San Bernardino,"Riverside-San Bernardino-Ontario, CA",34.106678,-117.274063,False,True,diffusion,0.0,0.9746,San Bernardino
+06-073-1026,San Diego - Sherman Elementary School,450B 24th Street,San Diego,San Diego,"San Diego-Carlsbad, CA",32.710177,-117.142665,True,False,timeseries,0.8466,0.9108,San Diego - Sherman Elementary School
+06-077-1003,Stockton - University Park,"702 N Aurora Street, Stockton, CA 95202",Stockton,San Joaquin,"Stockton-Lodi, CA",37.961578,-121.281414,True,False,timeseries,0.9542,0.9168,Stockton - University Park
+06-083-0011,Santa Barbara,700 E. CANON PERDIDO,Santa Barbara,Santa Barbara,"Santa Maria-Santa Barbara, CA",34.427775,-119.691218,True,False,timeseries,0.9738,0.933,Santa Barbara
+06-087-0007,Santa Cruz,960 Bostwick Lane,Santa Cruz,Santa Cruz,"Santa Cruz-Watsonville, CA",36.98332,-121.98822,True,False,timeseries,0.9726,0.9924,Santa Cruz
+06-099-0005,Modesto-14th Street,"814 14TH ST., MODESTO",Modesto,Stanislaus,"Modesto, CA",37.642165,-120.994212,True,False,timeseries,0.9618,0.9348,Modesto-14th Street
+06-107-2003,Visalia-W. Ashland Avenue,"2005 West Ashland Avenue, Suite G, Visalia, CA, 93277",Visalia,Tulare,"Visalia-Porterville, CA",36.30815,-119.3129,True,False,timeseries,0.9752,0.9377,Visalia-W. Ashland Avenue
+06-111-0007,Thousand Oaks,"2323 Moorpark Road, Thousand Oaks, CA  91360",Thousand Oaks,Ventura,"Oxnard-Thousand Oaks-Ventura, CA",34.210169,-118.870509,True,False,timeseries,0.9841,0.9942,Thousand Oaks

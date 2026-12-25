@@ -1,0 +1,3498 @@
+{
+ "generated_at": "2026-12-25T14:22:35Z",
+ "origin_utc": "2026-12-25T14:00:00Z",
+ "origin_local": "2026-12-25T06:00:00-08:00",
+ "horizons": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12
+ ],
+ "hours_utc": [
+  "2026-12-25T15:00:00Z",
+  "2026-12-25T16:00:00Z",
+  "2026-12-25T17:00:00Z",
+  "2026-12-25T18:00:00Z",
+  "2026-12-25T19:00:00Z",
+  "2026-12-25T20:00:00Z",
+  "2026-12-25T21:00:00Z",
+  "2026-12-25T22:00:00Z",
+  "2026-12-25T23:00:00Z",
+  "2026-12-26T00:00:00Z",
+  "2026-12-26T01:00:00Z",
+  "2026-12-26T02:00:00Z"
+ ],
+ "hours_local": [
+  "2026-12-25T07:00:00-08:00",
+  "2026-12-25T08:00:00-08:00",
+  "2026-12-25T09:00:00-08:00",
+  "2026-12-25T10:00:00-08:00",
+  "2026-12-25T11:00:00-08:00",
+  "2026-12-25T12:00:00-08:00",
+  "2026-12-25T13:00:00-08:00",
+  "2026-12-25T14:00:00-08:00",
+  "2026-12-25T15:00:00-08:00",
+  "2026-12-25T16:00:00-08:00",
+  "2026-12-25T17:00:00-08:00",
+  "2026-12-25T18:00:00-08:00"
+ ],
+ "hour_labels": [
+  "7 AM",
+  "8 AM",
+  "9 AM",
+  "10 AM",
+  "11 AM",
+  "12 PM",
+  "1 PM",
+  "2 PM",
+  "3 PM",
+  "4 PM",
+  "5 PM",
+  "6 PM"
+ ],
+ "is_live": true,
+ "selected_model": {
+  "model": "nbeats",
+  "weather": "with_weather",
+  "rank_sum": 2,
+  "mae_mean_across_pollutants": 7.884,
+  "ranking": [
+   {
+    "model": "nbeats",
+    "weather": "with_weather",
+    "rank_sum": 2,
+    "mae_mean_across_pollutants": 7.884
+   },
+   {
+    "model": "xgboost",
+    "weather": "with_weather",
+    "rank_sum": 4,
+    "mae_mean_across_pollutants": 7.982
+   },
+   {
+    "model": "lstm",
+    "weather": "with_weather",
+    "rank_sum": 6,
+    "mae_mean_across_pollutants": 8.038
+   },
+   {
+    "model": "random_forest",
+    "weather": "with_weather",
+    "rank_sum": 8,
+    "mae_mean_across_pollutants": 8.232
+   },
+   {
+    "model": "nbeats",
+    "weather": "without_weather",
+    "rank_sum": 10,
+    "mae_mean_across_pollutants": 8.426
+   },
+   {
+    "model": "xgboost",
+    "weather": "without_weather",
+    "rank_sum": 13,
+    "mae_mean_across_pollutants": 8.484
+   },
+   {
+    "model": "lstm",
+    "weather": "without_weather",
+    "rank_sum": 14,
+    "mae_mean_across_pollutants": 8.636
+   },
+   {
+    "model": "random_forest",
+    "weather": "without_weather",
+    "rank_sum": 15,
+    "mae_mean_across_pollutants": 8.588
+   },
+   {
+    "model": "linear_regression",
+    "weather": "with_weather",
+    "rank_sum": 18,
+    "mae_mean_across_pollutants": 9.365
+   },
+   {
+    "model": "linear_regression",
+    "weather": "without_weather",
+    "rank_sum": 20,
+    "mae_mean_across_pollutants": 9.519
+   }
+  ]
+ },
+ "alert": {
+  "definition": "P(overall AQI > 100 at hour t+h) >= threshold",
+  "threshold": 0.25,
+  "model": "XGBClassifier(n_estimators=400, max_depth=6, lr=0.05)"
+ },
+ "cleanest_window_definition": "3 consecutive forecast hours with the lowest mean predicted overall AQI",
+ "interval_definition": "split-conformal intervals calibrated on 2024 residuals, evaluated on 2025",
+ "overall_test_metrics": {
+  "mae_mean_over_horizons": 9.137,
+  "rmse_mean_over_horizons": 13.354,
+  "mean_coverage_by_level": {
+   "0.5": 0.5135,
+   "0.8": 0.8158,
+   "0.9": 0.9121
+  },
+  "per_horizon": [
+   {
+    "horizon": 1,
+    "n_test": 123923,
+    "mae": 6.1818,
+    "rmse": 9.3727
+   },
+   {
+    "horizon": 2,
+    "n_test": 123910,
+    "mae": 7.7082,
+    "rmse": 11.3807
+   },
+   {
+    "horizon": 3,
+    "n_test": 123895,
+    "mae": 8.4351,
+    "rmse": 12.3875
+   },
+   {
+    "horizon": 4,
+    "n_test": 123888,
+    "mae": 8.9438,
+    "rmse": 13.0727
+   },
+   {
+    "horizon": 5,
+    "n_test": 123882,
+    "mae": 9.3159,
+    "rmse": 13.604
+   },
+   {
+    "horizon": 6,
+    "n_test": 123876,
+    "mae": 9.5591,
+    "rmse": 13.9256
+   },
+   {
+    "horizon": 7,
+    "n_test": 123870,
+    "mae": 9.7266,
+    "rmse": 14.1446
+   },
+   {
+    "horizon": 8,
+    "n_test": 123865,
+    "mae": 9.8052,
+    "rmse": 14.2777
+   },
+   {
+    "horizon": 9,
+    "n_test": 123860,
+    "mae": 9.9141,
+    "rmse": 14.4115
+   },
+   {
+    "horizon": 10,
+    "n_test": 123854,
+    "mae": 9.9548,
+    "rmse": 14.4767
+   },
+   {
+    "horizon": 11,
+    "n_test": 123847,
+    "mae": 10.0061,
+    "rmse": 14.5521
+   },
+   {
+    "horizon": 12,
+    "n_test": 123842,
+    "mae": 10.0884,
+    "rmse": 14.6427
+   }
+  ]
+ },
+ "pollutants": {
+  "pm25": {
+   "code": "88101",
+   "label": "PM2.5",
+   "unit": "\u00b5g/m\u00b3"
+  },
+  "ozone": {
+   "code": "44201",
+   "label": "Ozone",
+   "unit": "ppb"
+  }
+ },
+ "live": {
+  "provider": "Open-Meteo (Air Quality API / CAMS + Weather Forecast API)",
+  "updated_at": "2026-12-25T14:22:35Z",
+  "observed_source": "Open-Meteo Air Quality hourly US AQI (PM2.5 + ozone + other pollutants); refreshed in your browser on page load",
+  "note": "Live conditions are from Open-Meteo's CAMS-based air-quality model; the 12-hour forecast is generated by the project's own N-BEATS model from those live inputs and Open-Meteo weather forecasts. Values can differ from IQAir / official EPA NowCast because of different providers, monitors and AQI averaging definitions."
+ },
+ "data_note": "LIVE forecast updated by GitHub Actions (hourly). Live observations/weather: Open-Meteo. Model: N-BEATS (with weather) trained on 2022-2023 EPA AirData + NASA POWER data.",
+ "diffusion": {
+  "region": "South Coast Air Basin (Los Angeles / Orange / Riverside / San Bernardino urban box)",
+  "pollutant": "ozone",
+  "grid": [
+   32,
+   32
+  ],
+  "bbox": {
+   "lat_min": 33.55,
+   "lat_max": 34.45,
+   "lon_min": -118.75,
+   "lon_max": -116.75
+  },
+  "n_samples": 6,
+  "file": "live_heatmaps.json",
+  "image_prefix": "live_heatmap"
+ },
+ "stations": [
+  {
+   "station_id": "06-019-0011",
+   "site_name": "Fresno - Garland",
+   "city": "Fresno",
+   "county": "Fresno",
+   "display_name": "Fresno - Garland",
+   "lat": 36.78538,
+   "lon": -119.77321,
+   "observed": {
+    "pm25": 9.7,
+    "ozone": 12.2,
+    "pm25_aqi": 52.0,
+    "ozone_aqi": 11.0,
+    "aqi": 59.0,
+    "main_pollutant": "pm25",
+    "category": "Moderate"
+   },
+   "forecast": {
+    "pm25_aqi": [
+     49.6,
+     45.8,
+     41.3,
+     37.2,
+     33.4,
+     28.9,
+     27.5,
+     24.9,
+     25.1,
+     25.6,
+     27.8,
+     30.1
+    ],
+    "ozone_aqi": [
+     9.8,
+     9.5,
+     12.0,
+     15.6,
+     19.8,
+     22.6,
+     24.2,
+     25.8,
+     24.4,
+     21.5,
+     16.5,
+     13.7
+    ],
+    "aqi": [
+     49.6,
+     45.8,
+     41.3,
+     37.2,
+     33.4,
+     28.9,
+     27.5,
+     25.8,
+     25.1,
+     25.6,
+     27.8,
+     30.1
+    ],
+    "aqi_category": [
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good"
+    ],
+    "main_pollutant": [
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "ozone",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25"
+    ],
+    "intervals": {
+     "0.5": {
+      "low": [
+       45.2,
+       40.8,
+       36.3,
+       32.0,
+       28.4,
+       24.2,
+       22.8,
+       20.9,
+       20.3,
+       20.4,
+       22.6,
+       25.2
+      ],
+      "high": [
+       53.8,
+       51.9,
+       48.6,
+       45.1,
+       42.1,
+       38.1,
+       36.9,
+       35.2,
+       34.7,
+       35.0,
+       37.3,
+       40.1
+      ]
+     },
+     "0.8": {
+      "low": [
+       39.5,
+       34.0,
+       29.0,
+       24.5,
+       20.8,
+       16.3,
+       14.9,
+       12.8,
+       12.1,
+       12.2,
+       14.4,
+       17.1
+      ],
+      "high": [
+       60.1,
+       59.5,
+       56.7,
+       53.7,
+       50.8,
+       47.1,
+       46.1,
+       44.5,
+       44.0,
+       44.3,
+       46.7,
+       49.6
+      ]
+     },
+     "0.9": {
+      "low": [
+       35.5,
+       29.0,
+       23.7,
+       19.0,
+       15.1,
+       10.6,
+       9.0,
+       7.1,
+       6.3,
+       6.2,
+       8.2,
+       11.1
+      ],
+      "high": [
+       65.0,
+       65.3,
+       63.0,
+       60.1,
+       57.5,
+       54.0,
+       53.3,
+       51.8,
+       51.1,
+       51.4,
+       53.8,
+       56.8
+      ]
+     }
+    },
+    "alert_probability": [
+     0.0005,
+     0.0006,
+     0.0008,
+     0.0206,
+     0.0069,
+     0.0056,
+     0.0052,
+     0.0065,
+     0.0069,
+     0.0076,
+     0.0099,
+     0.0155
+    ],
+    "alert_any": false,
+    "alert_max_prob": 0.0206,
+    "alert_hours": [],
+    "peak": {
+     "index": 0,
+     "hour_label": "7 AM",
+     "hour_utc": "2026-12-25T15:00:00Z",
+     "aqi": 49.6,
+     "category": "Good"
+    },
+    "cleanest_window": {
+     "start_index": 7,
+     "end_index": 9,
+     "start_utc": "2026-12-25T22:00:00Z",
+     "end_utc": "2026-12-26T00:00:00Z",
+     "start_label": "2 PM",
+     "end_label": "4 PM",
+     "mean_aqi": 25.5,
+     "category": "Good"
+    }
+   }
+  },
+  {
+   "station_id": "06-037-1103",
+   "site_name": "Los Angeles-North Main Street",
+   "city": "Los Angeles",
+   "county": "Los Angeles",
+   "display_name": "Los Angeles-North Main Street",
+   "lat": 34.06659,
+   "lon": -118.22688,
+   "observed": {
+    "pm25": 32.9,
+    "ozone": 0.0,
+    "pm25_aqi": 95.0,
+    "ozone_aqi": 0.0,
+    "aqi": 70.0,
+    "main_pollutant": "pm25",
+    "category": "Moderate"
+   },
+   "forecast": {
+    "pm25_aqi": [
+     84.4,
+     82.0,
+     76.6,
+     72.6,
+     69.6,
+     67.9,
+     65.8,
+     65.4,
+     64.2,
+     66.7,
+     68.7,
+     70.7
+    ],
+    "ozone_aqi": [
+     0.4,
+     1.9,
+     6.5,
+     12.4,
+     18.6,
+     21.7,
+     24.1,
+     26.3,
+     26.3,
+     22.7,
+     15.3,
+     8.9
+    ],
+    "aqi": [
+     84.4,
+     82.0,
+     76.6,
+     72.6,
+     69.6,
+     67.9,
+     65.8,
+     65.4,
+     64.2,
+     66.7,
+     68.7,
+     70.7
+    ],
+    "aqi_category": [
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate"
+    ],
+    "main_pollutant": [
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25"
+    ],
+    "intervals": {
+     "0.5": {
+      "low": [
+       80.0,
+       77.0,
+       71.5,
+       67.4,
+       64.7,
+       63.1,
+       61.1,
+       60.5,
+       59.5,
+       61.5,
+       63.5,
+       65.8
+      ],
+      "high": [
+       88.6,
+       88.1,
+       83.8,
+       80.5,
+       78.3,
+       77.0,
+       75.3,
+       74.8,
+       73.9,
+       76.0,
+       78.2,
+       80.7
+      ]
+     },
+     "0.8": {
+      "low": [
+       74.3,
+       70.2,
+       64.3,
+       59.9,
+       57.0,
+       55.3,
+       53.2,
+       52.4,
+       51.3,
+       53.2,
+       55.3,
+       57.7
+      ],
+      "high": [
+       94.9,
+       95.7,
+       91.9,
+       89.1,
+       87.1,
+       86.0,
+       84.4,
+       84.1,
+       83.2,
+       85.4,
+       87.6,
+       90.2
+      ]
+     },
+     "0.9": {
+      "low": [
+       70.2,
+       65.2,
+       59.0,
+       54.4,
+       51.3,
+       49.5,
+       47.4,
+       46.7,
+       45.5,
+       47.3,
+       49.2,
+       51.7
+      ],
+      "high": [
+       99.7,
+       101.5,
+       98.2,
+       95.5,
+       93.8,
+       93.0,
+       91.6,
+       91.4,
+       90.3,
+       92.5,
+       94.7,
+       97.4
+      ]
+     }
+    },
+    "alert_probability": [
+     0.0818,
+     0.0911,
+     0.0556,
+     0.0281,
+     0.024,
+     0.0213,
+     0.0306,
+     0.0333,
+     0.0358,
+     0.0386,
+     0.0539,
+     0.0627
+    ],
+    "alert_any": false,
+    "alert_max_prob": 0.0911,
+    "alert_hours": [],
+    "peak": {
+     "index": 0,
+     "hour_label": "7 AM",
+     "hour_utc": "2026-12-25T15:00:00Z",
+     "aqi": 84.4,
+     "category": "Moderate"
+    },
+    "cleanest_window": {
+     "start_index": 6,
+     "end_index": 8,
+     "start_utc": "2026-12-25T21:00:00Z",
+     "end_utc": "2026-12-25T23:00:00Z",
+     "start_label": "1 PM",
+     "end_label": "3 PM",
+     "mean_aqi": 65.2,
+     "category": "Moderate"
+    }
+   }
+  },
+  {
+   "station_id": "06-053-1003",
+   "site_name": "Salinas 3",
+   "city": "Salinas",
+   "county": "Monterey",
+   "display_name": "Salinas 3",
+   "lat": 36.694261,
+   "lon": -121.623271,
+   "observed": {
+    "pm25": 6.4,
+    "ozone": 14.8,
+    "pm25_aqi": 36.0,
+    "ozone_aqi": 13.0,
+    "aqi": 34.0,
+    "main_pollutant": "pm25",
+    "category": "Good"
+   },
+   "forecast": {
+    "pm25_aqi": [
+     36.1,
+     34.5,
+     31.6,
+     29.1,
+     26.8,
+     24.8,
+     24.8,
+     25.6,
+     28.0,
+     31.4,
+     35.4,
+     39.5
+    ],
+    "ozone_aqi": [
+     13.0,
+     12.9,
+     16.0,
+     20.9,
+     25.8,
+     27.0,
+     28.4,
+     29.5,
+     29.3,
+     29.1,
+     25.3,
+     21.1
+    ],
+    "aqi": [
+     36.1,
+     34.5,
+     31.6,
+     29.1,
+     26.8,
+     27.0,
+     28.4,
+     29.5,
+     29.3,
+     31.4,
+     35.4,
+     39.5
+    ],
+    "aqi_category": [
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good"
+    ],
+    "main_pollutant": [
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "ozone",
+     "ozone",
+     "ozone",
+     "ozone",
+     "pm25",
+     "pm25",
+     "pm25"
+    ],
+    "intervals": {
+     "0.5": {
+      "low": [
+       31.6,
+       29.5,
+       26.6,
+       24.0,
+       21.8,
+       22.2,
+       23.8,
+       24.6,
+       24.6,
+       26.2,
+       30.2,
+       34.6
+      ],
+      "high": [
+       40.2,
+       40.6,
+       38.9,
+       37.1,
+       35.5,
+       36.1,
+       37.9,
+       38.9,
+       39.0,
+       40.8,
+       44.9,
+       49.5
+      ]
+     },
+     "0.8": {
+      "low": [
+       25.9,
+       22.7,
+       19.3,
+       16.5,
+       14.1,
+       14.3,
+       15.8,
+       16.5,
+       16.4,
+       18.0,
+       22.0,
+       26.5
+      ],
+      "high": [
+       46.5,
+       48.2,
+       47.0,
+       45.6,
+       44.2,
+       45.1,
+       47.1,
+       48.2,
+       48.3,
+       50.2,
+       54.2,
+       59.0
+      ]
+     },
+     "0.9": {
+      "low": [
+       21.9,
+       17.7,
+       14.0,
+       11.0,
+       8.4,
+       8.6,
+       10.0,
+       10.8,
+       10.6,
+       12.0,
+       15.8,
+       20.5
+      ],
+      "high": [
+       51.4,
+       54.0,
+       53.3,
+       52.1,
+       50.9,
+       52.0,
+       54.2,
+       55.5,
+       55.4,
+       57.3,
+       61.4,
+       66.2
+      ]
+     }
+    },
+    "alert_probability": [
+     0.0005,
+     0.0009,
+     0.0017,
+     0.0022,
+     0.0016,
+     0.0021,
+     0.0022,
+     0.0024,
+     0.0026,
+     0.0037,
+     0.0029,
+     0.0031
+    ],
+    "alert_any": false,
+    "alert_max_prob": 0.0037,
+    "alert_hours": [],
+    "peak": {
+     "index": 11,
+     "hour_label": "6 PM",
+     "hour_utc": "2026-12-26T02:00:00Z",
+     "aqi": 39.5,
+     "category": "Good"
+    },
+    "cleanest_window": {
+     "start_index": 4,
+     "end_index": 6,
+     "start_utc": "2026-12-25T19:00:00Z",
+     "end_utc": "2026-12-25T21:00:00Z",
+     "start_label": "11 AM",
+     "end_label": "1 PM",
+     "mean_aqi": 27.4,
+     "category": "Good"
+    }
+   }
+  },
+  {
+   "station_id": "06-059-0007",
+   "site_name": "Anaheim",
+   "city": "Anaheim",
+   "county": "Orange",
+   "display_name": "Anaheim",
+   "lat": 33.83062,
+   "lon": -117.93845,
+   "observed": {
+    "pm25": 22.4,
+    "ozone": 0.0,
+    "pm25_aqi": 76.0,
+    "ozone_aqi": 0.0,
+    "aqi": 62.0,
+    "main_pollutant": "pm25",
+    "category": "Moderate"
+   },
+   "forecast": {
+    "pm25_aqi": [
+     71.6,
+     71.8,
+     68.9,
+     65.4,
+     62.5,
+     59.1,
+     55.5,
+     54.2,
+     53.4,
+     55.1,
+     59.6,
+     63.3
+    ],
+    "ozone_aqi": [
+     1.8,
+     4.4,
+     10.1,
+     15.7,
+     20.9,
+     23.6,
+     26.1,
+     27.9,
+     28.4,
+     24.6,
+     17.2,
+     10.8
+    ],
+    "aqi": [
+     71.6,
+     71.8,
+     68.9,
+     65.4,
+     62.5,
+     59.1,
+     55.5,
+     54.2,
+     53.4,
+     55.1,
+     59.6,
+     63.3
+    ],
+    "aqi_category": [
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate"
+    ],
+    "main_pollutant": [
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25"
+    ],
+    "intervals": {
+     "0.5": {
+      "low": [
+       67.1,
+       66.8,
+       63.8,
+       60.3,
+       57.6,
+       54.3,
+       50.9,
+       49.3,
+       48.7,
+       49.9,
+       54.4,
+       58.5
+      ],
+      "high": [
+       75.7,
+       77.9,
+       76.1,
+       73.4,
+       71.2,
+       68.3,
+       65.0,
+       63.6,
+       63.1,
+       64.4,
+       69.2,
+       73.3
+      ]
+     },
+     "0.8": {
+      "low": [
+       61.4,
+       59.9,
+       56.6,
+       52.8,
+       49.9,
+       46.5,
+       42.9,
+       41.2,
+       40.5,
+       41.6,
+       46.2,
+       50.3
+      ],
+      "high": [
+       82.0,
+       85.5,
+       84.2,
+       81.9,
+       80.0,
+       77.3,
+       74.1,
+       72.9,
+       72.4,
+       73.8,
+       78.5,
+       82.8
+      ]
+     },
+     "0.9": {
+      "low": [
+       57.4,
+       54.9,
+       51.3,
+       47.3,
+       44.2,
+       40.7,
+       37.1,
+       35.5,
+       34.7,
+       35.7,
+       40.1,
+       44.3
+      ],
+      "high": [
+       86.9,
+       91.3,
+       90.5,
+       88.4,
+       86.6,
+       84.2,
+       81.3,
+       80.2,
+       79.5,
+       80.9,
+       85.7,
+       90.0
+      ]
+     }
+    },
+    "alert_probability": [
+     0.0114,
+     0.013,
+     0.0048,
+     0.0047,
+     0.0044,
+     0.0047,
+     0.0048,
+     0.0056,
+     0.0055,
+     0.005,
+     0.0061,
+     0.0063
+    ],
+    "alert_any": false,
+    "alert_max_prob": 0.013,
+    "alert_hours": [],
+    "peak": {
+     "index": 1,
+     "hour_label": "8 AM",
+     "hour_utc": "2026-12-25T16:00:00Z",
+     "aqi": 71.8,
+     "category": "Moderate"
+    },
+    "cleanest_window": {
+     "start_index": 7,
+     "end_index": 9,
+     "start_utc": "2026-12-25T22:00:00Z",
+     "end_utc": "2026-12-26T00:00:00Z",
+     "start_label": "2 PM",
+     "end_label": "4 PM",
+     "mean_aqi": 54.2,
+     "category": "Moderate"
+    }
+   }
+  },
+  {
+   "station_id": "06-065-8001",
+   "site_name": "Rubidoux",
+   "city": "Rubidoux",
+   "county": "Riverside",
+   "display_name": "Rubidoux",
+   "lat": 33.99958,
+   "lon": -117.41601,
+   "observed": {
+    "pm25": 15.5,
+    "ozone": 1.5,
+    "pm25_aqi": 63.0,
+    "ozone_aqi": 1.0,
+    "aqi": 53.0,
+    "main_pollutant": "pm25",
+    "category": "Moderate"
+   },
+   "forecast": {
+    "pm25_aqi": [
+     67.7,
+     69.0,
+     66.2,
+     61.3,
+     57.0,
+     52.1,
+     46.8,
+     43.7,
+     42.2,
+     43.1,
+     49.5,
+     55.7
+    ],
+    "ozone_aqi": [
+     1.1,
+     4.2,
+     10.4,
+     16.0,
+     22.1,
+     24.1,
+     26.7,
+     30.2,
+     32.5,
+     30.4,
+     22.1,
+     13.7
+    ],
+    "aqi": [
+     67.7,
+     69.0,
+     66.2,
+     61.3,
+     57.0,
+     52.1,
+     46.8,
+     43.7,
+     42.2,
+     43.1,
+     49.5,
+     55.7
+    ],
+    "aqi_category": [
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Moderate"
+    ],
+    "main_pollutant": [
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25"
+    ],
+    "intervals": {
+     "0.5": {
+      "low": [
+       63.3,
+       64.0,
+       61.2,
+       56.1,
+       52.1,
+       47.3,
+       42.1,
+       38.8,
+       37.4,
+       37.9,
+       44.3,
+       50.8
+      ],
+      "high": [
+       71.8,
+       75.1,
+       73.5,
+       69.3,
+       65.7,
+       61.2,
+       56.3,
+       53.1,
+       51.8,
+       52.5,
+       59.1,
+       65.7
+      ]
+     },
+     "0.8": {
+      "low": [
+       57.5,
+       57.1,
+       53.9,
+       48.7,
+       44.4,
+       39.5,
+       34.2,
+       30.7,
+       29.2,
+       29.7,
+       36.1,
+       42.7
+      ],
+      "high": [
+       78.2,
+       82.7,
+       81.6,
+       77.8,
+       74.5,
+       70.2,
+       65.4,
+       62.4,
+       61.1,
+       61.8,
+       68.4,
+       75.2
+      ]
+     },
+     "0.9": {
+      "low": [
+       53.5,
+       52.2,
+       48.6,
+       43.1,
+       38.7,
+       33.7,
+       28.4,
+       25.0,
+       23.4,
+       23.7,
+       30.0,
+       36.7
+      ],
+      "high": [
+       83.0,
+       88.5,
+       87.9,
+       84.2,
+       81.2,
+       77.2,
+       72.6,
+       69.7,
+       68.2,
+       68.9,
+       75.6,
+       82.4
+      ]
+     }
+    },
+    "alert_probability": [
+     0.0063,
+     0.0089,
+     0.0152,
+     0.0091,
+     0.0087,
+     0.0076,
+     0.01,
+     0.0098,
+     0.0104,
+     0.009,
+     0.0126,
+     0.018
+    ],
+    "alert_any": false,
+    "alert_max_prob": 0.018,
+    "alert_hours": [],
+    "peak": {
+     "index": 1,
+     "hour_label": "8 AM",
+     "hour_utc": "2026-12-25T16:00:00Z",
+     "aqi": 69.0,
+     "category": "Moderate"
+    },
+    "cleanest_window": {
+     "start_index": 7,
+     "end_index": 9,
+     "start_utc": "2026-12-25T22:00:00Z",
+     "end_utc": "2026-12-26T00:00:00Z",
+     "start_label": "2 PM",
+     "end_label": "4 PM",
+     "mean_aqi": 43.0,
+     "category": "Good"
+    }
+   }
+  },
+  {
+   "station_id": "06-065-8005",
+   "site_name": "Mira Loma (Van Buren)",
+   "city": "Mira Loma",
+   "county": "Riverside",
+   "display_name": "Mira Loma (Van Buren)",
+   "lat": 33.99636,
+   "lon": -117.4924,
+   "observed": {
+    "pm25": 15.5,
+    "ozone": 1.5,
+    "pm25_aqi": 63.0,
+    "ozone_aqi": 1.0,
+    "aqi": 53.0,
+    "main_pollutant": "pm25",
+    "category": "Moderate"
+   },
+   "forecast": {
+    "pm25_aqi": [
+     65.6,
+     66.2,
+     63.6,
+     59.9,
+     55.8,
+     51.2,
+     47.7,
+     47.6,
+     48.7,
+     53.2,
+     60.4,
+     67.2
+    ],
+    "ozone_aqi": [
+     0.6,
+     2.3,
+     8.2,
+     14.7,
+     20.8,
+     24.0,
+     26.6,
+     30.3,
+     32.5,
+     29.6,
+     19.7,
+     10.3
+    ],
+    "aqi": [
+     65.6,
+     66.2,
+     63.6,
+     59.9,
+     55.8,
+     51.2,
+     47.7,
+     47.6,
+     48.7,
+     53.2,
+     60.4,
+     67.2
+    ],
+    "aqi_category": [
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Good",
+     "Good",
+     "Good",
+     "Moderate",
+     "Moderate",
+     "Moderate"
+    ],
+    "main_pollutant": [
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25"
+    ],
+    "intervals": {
+     "0.5": {
+      "low": [
+       61.2,
+       61.2,
+       58.5,
+       54.7,
+       50.9,
+       46.4,
+       43.0,
+       42.7,
+       44.0,
+       48.0,
+       55.2,
+       62.3
+      ],
+      "high": [
+       69.7,
+       72.3,
+       70.8,
+       67.9,
+       64.5,
+       60.4,
+       57.2,
+       56.9,
+       58.4,
+       62.5,
+       69.9,
+       77.2
+      ]
+     },
+     "0.8": {
+      "low": [
+       55.5,
+       54.3,
+       51.3,
+       47.3,
+       43.2,
+       38.6,
+       35.1,
+       34.6,
+       35.8,
+       39.7,
+       47.0,
+       54.2
+      ],
+      "high": [
+       76.1,
+       79.9,
+       78.9,
+       76.4,
+       73.3,
+       69.4,
+       66.3,
+       66.3,
+       67.7,
+       71.9,
+       79.3,
+       86.7
+      ]
+     },
+     "0.9": {
+      "low": [
+       51.4,
+       49.4,
+       45.9,
+       41.7,
+       37.5,
+       32.8,
+       29.3,
+       28.9,
+       30.0,
+       33.8,
+       40.9,
+       48.2
+      ],
+      "high": [
+       80.9,
+       85.7,
+       85.2,
+       82.8,
+       79.9,
+       76.3,
+       73.5,
+       73.5,
+       74.8,
+       79.0,
+       86.5,
+       93.9
+      ]
+     }
+    },
+    "alert_probability": [
+     0.0092,
+     0.0145,
+     0.0159,
+     0.0097,
+     0.01,
+     0.0078,
+     0.0083,
+     0.0089,
+     0.0109,
+     0.0105,
+     0.016,
+     0.0184
+    ],
+    "alert_any": false,
+    "alert_max_prob": 0.0184,
+    "alert_hours": [],
+    "peak": {
+     "index": 11,
+     "hour_label": "6 PM",
+     "hour_utc": "2026-12-26T02:00:00Z",
+     "aqi": 67.2,
+     "category": "Moderate"
+    },
+    "cleanest_window": {
+     "start_index": 6,
+     "end_index": 8,
+     "start_utc": "2026-12-25T21:00:00Z",
+     "end_utc": "2026-12-25T23:00:00Z",
+     "start_label": "1 PM",
+     "end_label": "3 PM",
+     "mean_aqi": 48.0,
+     "category": "Good"
+    }
+   }
+  },
+  {
+   "station_id": "06-067-0010",
+   "site_name": "Sacramento-1309 T Street",
+   "city": "Sacramento",
+   "county": "Sacramento",
+   "display_name": "Sacramento-1309 T Street",
+   "lat": 38.56844,
+   "lon": -121.49311,
+   "observed": {
+    "pm25": 3.5,
+    "ozone": 20.9,
+    "pm25_aqi": 19.0,
+    "ozone_aqi": 19.0,
+    "aqi": 52.0,
+    "main_pollutant": "pm25",
+    "category": "Moderate"
+   },
+   "forecast": {
+    "pm25_aqi": [
+     25.3,
+     26.6,
+     27.1,
+     27.7,
+     26.5,
+     25.6,
+     25.2,
+     26.5,
+     27.4,
+     30.6,
+     32.2,
+     33.5
+    ],
+    "ozone_aqi": [
+     15.3,
+     13.2,
+     12.6,
+     13.8,
+     16.2,
+     16.9,
+     18.4,
+     19.8,
+     20.0,
+     19.9,
+     18.2,
+     16.4
+    ],
+    "aqi": [
+     25.3,
+     26.6,
+     27.1,
+     27.7,
+     26.5,
+     25.6,
+     25.2,
+     26.5,
+     27.4,
+     30.6,
+     32.2,
+     33.5
+    ],
+    "aqi_category": [
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good"
+    ],
+    "main_pollutant": [
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25"
+    ],
+    "intervals": {
+     "0.5": {
+      "low": [
+       20.8,
+       21.5,
+       22.0,
+       22.5,
+       21.6,
+       20.8,
+       20.6,
+       21.6,
+       22.7,
+       25.4,
+       27.0,
+       28.6
+      ],
+      "high": [
+       29.4,
+       32.7,
+       34.3,
+       35.6,
+       35.2,
+       34.7,
+       34.7,
+       35.8,
+       37.1,
+       39.9,
+       41.7,
+       43.5
+      ]
+     },
+     "0.8": {
+      "low": [
+       15.1,
+       14.7,
+       14.8,
+       15.0,
+       13.9,
+       12.9,
+       12.6,
+       13.5,
+       14.5,
+       17.1,
+       18.8,
+       20.5
+      ],
+      "high": [
+       35.8,
+       40.3,
+       42.4,
+       44.2,
+       44.0,
+       43.7,
+       43.9,
+       45.1,
+       46.4,
+       49.3,
+       51.0,
+       53.0
+      ]
+     },
+     "0.9": {
+      "low": [
+       11.1,
+       9.7,
+       9.4,
+       9.5,
+       8.2,
+       7.2,
+       6.8,
+       7.7,
+       8.7,
+       11.2,
+       12.6,
+       14.5
+      ],
+      "high": [
+       40.6,
+       46.1,
+       48.7,
+       50.6,
+       50.6,
+       50.6,
+       51.0,
+       52.4,
+       53.5,
+       56.4,
+       58.2,
+       60.2
+      ]
+     }
+    },
+    "alert_probability": [
+     0.0021,
+     0.0014,
+     0.0022,
+     0.0023,
+     0.0021,
+     0.0058,
+     0.0059,
+     0.0045,
+     0.0032,
+     0.0043,
+     0.004,
+     0.008
+    ],
+    "alert_any": false,
+    "alert_max_prob": 0.008,
+    "alert_hours": [],
+    "peak": {
+     "index": 11,
+     "hour_label": "6 PM",
+     "hour_utc": "2026-12-26T02:00:00Z",
+     "aqi": 33.5,
+     "category": "Good"
+    },
+    "cleanest_window": {
+     "start_index": 5,
+     "end_index": 7,
+     "start_utc": "2026-12-25T20:00:00Z",
+     "end_utc": "2026-12-25T22:00:00Z",
+     "start_label": "12 PM",
+     "end_label": "2 PM",
+     "mean_aqi": 25.8,
+     "category": "Good"
+    }
+   }
+  },
+  {
+   "station_id": "06-071-0306",
+   "site_name": "Victorville-Park Avenue",
+   "city": "Victorville",
+   "county": "San Bernardino",
+   "display_name": "Victorville-Park Avenue",
+   "lat": 34.510961,
+   "lon": -117.32554,
+   "observed": {
+    "pm25": 6.3,
+    "ozone": 21.4,
+    "pm25_aqi": 35.0,
+    "ozone_aqi": 19.0,
+    "aqi": 54.0,
+    "main_pollutant": "pm25",
+    "category": "Moderate"
+   },
+   "forecast": {
+    "pm25_aqi": [
+     41.1,
+     42.3,
+     40.9,
+     37.5,
+     34.2,
+     31.5,
+     29.0,
+     28.5,
+     29.5,
+     33.0,
+     38.2,
+     43.8
+    ],
+    "ozone_aqi": [
+     16.9,
+     20.4,
+     25.0,
+     29.6,
+     33.9,
+     35.9,
+     35.9,
+     37.7,
+     37.7,
+     37.1,
+     33.6,
+     29.7
+    ],
+    "aqi": [
+     41.1,
+     42.3,
+     40.9,
+     37.5,
+     34.2,
+     35.9,
+     35.9,
+     37.7,
+     37.7,
+     37.1,
+     38.2,
+     43.8
+    ],
+    "aqi_category": [
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good"
+    ],
+    "main_pollutant": [
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "ozone",
+     "ozone",
+     "ozone",
+     "ozone",
+     "ozone",
+     "pm25",
+     "pm25"
+    ],
+    "intervals": {
+     "0.5": {
+      "low": [
+       36.7,
+       37.3,
+       35.8,
+       32.4,
+       29.3,
+       31.1,
+       31.3,
+       32.8,
+       33.0,
+       31.9,
+       33.0,
+       38.9
+      ],
+      "high": [
+       45.3,
+       48.4,
+       48.1,
+       45.5,
+       42.9,
+       45.0,
+       45.4,
+       47.0,
+       47.4,
+       46.5,
+       47.7,
+       53.8
+      ]
+     },
+     "0.8": {
+      "low": [
+       31.0,
+       30.5,
+       28.6,
+       24.9,
+       21.6,
+       23.2,
+       23.3,
+       24.7,
+       24.8,
+       23.7,
+       24.8,
+       30.8
+      ],
+      "high": [
+       51.6,
+       56.1,
+       56.2,
+       54.0,
+       51.7,
+       54.0,
+       54.6,
+       56.4,
+       56.7,
+       55.9,
+       57.1,
+       63.3
+      ]
+     },
+     "0.9": {
+      "low": [
+       27.0,
+       25.5,
+       23.3,
+       19.4,
+       15.9,
+       17.5,
+       17.5,
+       19.0,
+       19.0,
+       17.7,
+       18.6,
+       24.8
+      ],
+      "high": [
+       56.5,
+       61.9,
+       62.5,
+       60.5,
+       58.4,
+       60.9,
+       61.7,
+       63.6,
+       63.8,
+       63.0,
+       64.2,
+       70.4
+      ]
+     }
+    },
+    "alert_probability": [
+     0.0012,
+     0.0022,
+     0.0053,
+     0.0053,
+     0.0019,
+     0.0023,
+     0.0008,
+     0.0008,
+     0.0008,
+     0.0019,
+     0.0064,
+     0.0071
+    ],
+    "alert_any": false,
+    "alert_max_prob": 0.0071,
+    "alert_hours": [],
+    "peak": {
+     "index": 11,
+     "hour_label": "6 PM",
+     "hour_utc": "2026-12-26T02:00:00Z",
+     "aqi": 43.8,
+     "category": "Good"
+    },
+    "cleanest_window": {
+     "start_index": 4,
+     "end_index": 6,
+     "start_utc": "2026-12-25T19:00:00Z",
+     "end_utc": "2026-12-25T21:00:00Z",
+     "start_label": "11 AM",
+     "end_label": "1 PM",
+     "mean_aqi": 35.3,
+     "category": "Good"
+    }
+   }
+  },
+  {
+   "station_id": "06-073-1026",
+   "site_name": "San Diego - Sherman Elementary School",
+   "city": "San Diego",
+   "county": "San Diego",
+   "display_name": "San Diego - Sherman Elementary School",
+   "lat": 32.710177,
+   "lon": -117.142665,
+   "observed": {
+    "pm25": 13.3,
+    "ozone": 0.0,
+    "pm25_aqi": 59.0,
+    "ozone_aqi": 0.0,
+    "aqi": 52.0,
+    "main_pollutant": "pm25",
+    "category": "Moderate"
+   },
+   "forecast": {
+    "pm25_aqi": [
+     57.1,
+     56.5,
+     52.8,
+     48.7,
+     45.0,
+     41.5,
+     38.7,
+     37.7,
+     37.2,
+     38.5,
+     42.9,
+     49.0
+    ],
+    "ozone_aqi": [
+     1.9,
+     4.0,
+     7.9,
+     13.2,
+     19.0,
+     21.8,
+     24.9,
+     27.2,
+     29.5,
+     28.3,
+     22.8,
+     17.7
+    ],
+    "aqi": [
+     57.1,
+     56.5,
+     52.8,
+     48.7,
+     45.0,
+     41.5,
+     38.7,
+     37.7,
+     37.2,
+     38.5,
+     42.9,
+     49.0
+    ],
+    "aqi_category": [
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good"
+    ],
+    "main_pollutant": [
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25"
+    ],
+    "intervals": {
+     "0.5": {
+      "low": [
+       52.7,
+       51.4,
+       47.8,
+       43.6,
+       40.0,
+       36.7,
+       34.0,
+       32.8,
+       32.5,
+       33.3,
+       37.7,
+       44.1
+      ],
+      "high": [
+       61.2,
+       62.6,
+       60.1,
+       56.7,
+       53.7,
+       50.6,
+       48.2,
+       47.0,
+       46.9,
+       47.9,
+       52.4,
+       59.0
+      ]
+     },
+     "0.8": {
+      "low": [
+       46.9,
+       44.6,
+       40.5,
+       36.1,
+       32.3,
+       28.9,
+       26.1,
+       24.7,
+       24.3,
+       25.0,
+       29.5,
+       36.0
+      ],
+      "high": [
+       67.6,
+       70.2,
+       68.2,
+       65.3,
+       62.4,
+       59.6,
+       57.3,
+       56.4,
+       56.2,
+       57.2,
+       61.8,
+       68.5
+      ]
+     },
+     "0.9": {
+      "low": [
+       42.9,
+       39.6,
+       35.2,
+       30.6,
+       26.6,
+       23.1,
+       20.3,
+       19.0,
+       18.5,
+       19.1,
+       23.3,
+       30.0
+      ],
+      "high": [
+       72.4,
+       76.0,
+       74.5,
+       71.7,
+       69.1,
+       66.6,
+       64.5,
+       63.7,
+       63.3,
+       64.3,
+       68.9,
+       75.6
+      ]
+     }
+    },
+    "alert_probability": [
+     0.0033,
+     0.0031,
+     0.0035,
+     0.0037,
+     0.0024,
+     0.0023,
+     0.002,
+     0.0022,
+     0.0024,
+     0.0026,
+     0.0042,
+     0.0037
+    ],
+    "alert_any": false,
+    "alert_max_prob": 0.0042,
+    "alert_hours": [],
+    "peak": {
+     "index": 0,
+     "hour_label": "7 AM",
+     "hour_utc": "2026-12-25T15:00:00Z",
+     "aqi": 57.1,
+     "category": "Moderate"
+    },
+    "cleanest_window": {
+     "start_index": 7,
+     "end_index": 9,
+     "start_utc": "2026-12-25T22:00:00Z",
+     "end_utc": "2026-12-26T00:00:00Z",
+     "start_label": "2 PM",
+     "end_label": "4 PM",
+     "mean_aqi": 37.8,
+     "category": "Good"
+    }
+   }
+  },
+  {
+   "station_id": "06-077-1003",
+   "site_name": "Stockton - University Park",
+   "city": "Stockton",
+   "county": "San Joaquin",
+   "display_name": "Stockton - University Park",
+   "lat": 37.961578,
+   "lon": -121.281414,
+   "observed": {
+    "pm25": 4.1,
+    "ozone": 21.4,
+    "pm25_aqi": 23.0,
+    "ozone_aqi": 19.0,
+    "aqi": 51.0,
+    "main_pollutant": "pm25",
+    "category": "Moderate"
+   },
+   "forecast": {
+    "pm25_aqi": [
+     30.2,
+     34.9,
+     37.2,
+     38.2,
+     38.9,
+     38.9,
+     38.5,
+     38.7,
+     38.5,
+     39.6,
+     40.5,
+     42.0
+    ],
+    "ozone_aqi": [
+     16.3,
+     14.5,
+     15.3,
+     17.8,
+     20.6,
+     21.7,
+     22.3,
+     22.8,
+     22.4,
+     21.3,
+     18.2,
+     15.2
+    ],
+    "aqi": [
+     30.2,
+     34.9,
+     37.2,
+     38.2,
+     38.9,
+     38.9,
+     38.5,
+     38.7,
+     38.5,
+     39.6,
+     40.5,
+     42.0
+    ],
+    "aqi_category": [
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good"
+    ],
+    "main_pollutant": [
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25"
+    ],
+    "intervals": {
+     "0.5": {
+      "low": [
+       25.7,
+       29.9,
+       32.2,
+       33.1,
+       34.0,
+       34.1,
+       33.8,
+       33.7,
+       33.7,
+       34.4,
+       35.3,
+       37.2
+      ],
+      "high": [
+       34.3,
+       41.0,
+       44.5,
+       46.2,
+       47.6,
+       48.0,
+       47.9,
+       48.0,
+       48.1,
+       49.0,
+       50.0,
+       52.0
+      ]
+     },
+     "0.8": {
+      "low": [
+       20.0,
+       23.0,
+       24.9,
+       25.6,
+       26.3,
+       26.3,
+       25.9,
+       25.7,
+       25.5,
+       26.1,
+       27.1,
+       29.0
+      ],
+      "high": [
+       40.6,
+       48.6,
+       52.6,
+       54.8,
+       56.4,
+       57.0,
+       57.1,
+       57.3,
+       57.5,
+       58.3,
+       59.4,
+       61.5
+      ]
+     },
+     "0.9": {
+      "low": [
+       16.0,
+       18.1,
+       19.6,
+       20.1,
+       20.6,
+       20.5,
+       20.0,
+       19.9,
+       19.8,
+       20.2,
+       20.9,
+       23.1
+      ],
+      "high": [
+       45.5,
+       54.4,
+       58.9,
+       61.2,
+       63.0,
+       64.0,
+       64.2,
+       64.6,
+       64.6,
+       65.4,
+       66.5,
+       68.7
+      ]
+     }
+    },
+    "alert_probability": [
+     0.0016,
+     0.0028,
+     0.0028,
+     0.0035,
+     0.0024,
+     0.0028,
+     0.0034,
+     0.0036,
+     0.004,
+     0.004,
+     0.0052,
+     0.0087
+    ],
+    "alert_any": false,
+    "alert_max_prob": 0.0087,
+    "alert_hours": [],
+    "peak": {
+     "index": 11,
+     "hour_label": "6 PM",
+     "hour_utc": "2026-12-26T02:00:00Z",
+     "aqi": 42.0,
+     "category": "Good"
+    },
+    "cleanest_window": {
+     "start_index": 0,
+     "end_index": 2,
+     "start_utc": "2026-12-25T15:00:00Z",
+     "end_utc": "2026-12-25T17:00:00Z",
+     "start_label": "7 AM",
+     "end_label": "9 AM",
+     "mean_aqi": 34.1,
+     "category": "Good"
+    }
+   }
+  },
+  {
+   "station_id": "06-083-0011",
+   "site_name": "Santa Barbara",
+   "city": "Santa Barbara",
+   "county": "Santa Barbara",
+   "display_name": "Santa Barbara",
+   "lat": 34.427775,
+   "lon": -119.691218,
+   "observed": {
+    "pm25": 3.6,
+    "ozone": 32.1,
+    "pm25_aqi": 20.0,
+    "ozone_aqi": 30.0,
+    "aqi": 33.0,
+    "main_pollutant": "ozone",
+    "category": "Good"
+   },
+   "forecast": {
+    "pm25_aqi": [
+     20.6,
+     22.7,
+     22.7,
+     22.9,
+     22.8,
+     22.3,
+     22.9,
+     23.5,
+     23.0,
+     23.7,
+     24.5,
+     25.0
+    ],
+    "ozone_aqi": [
+     25.7,
+     24.8,
+     26.1,
+     30.0,
+     33.6,
+     35.6,
+     35.9,
+     36.6,
+     36.8,
+     37.3,
+     35.2,
+     31.6
+    ],
+    "aqi": [
+     25.7,
+     24.8,
+     26.1,
+     30.0,
+     33.6,
+     35.6,
+     35.9,
+     36.6,
+     36.8,
+     37.3,
+     35.2,
+     31.6
+    ],
+    "aqi_category": [
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good"
+    ],
+    "main_pollutant": [
+     "ozone",
+     "ozone",
+     "ozone",
+     "ozone",
+     "ozone",
+     "ozone",
+     "ozone",
+     "ozone",
+     "ozone",
+     "ozone",
+     "ozone",
+     "ozone"
+    ],
+    "intervals": {
+     "0.5": {
+      "low": [
+       21.3,
+       19.8,
+       21.1,
+       24.9,
+       28.6,
+       30.8,
+       31.3,
+       31.7,
+       32.1,
+       32.1,
+       30.0,
+       26.7
+      ],
+      "high": [
+       29.8,
+       30.9,
+       33.3,
+       38.0,
+       42.3,
+       44.7,
+       45.4,
+       45.9,
+       46.5,
+       46.7,
+       44.8,
+       41.6
+      ]
+     },
+     "0.8": {
+      "low": [
+       15.6,
+       12.9,
+       13.8,
+       17.4,
+       20.9,
+       23.0,
+       23.3,
+       23.6,
+       23.9,
+       23.9,
+       21.8,
+       18.6
+      ],
+      "high": [
+       36.2,
+       38.5,
+       41.5,
+       46.5,
+       51.0,
+       53.7,
+       54.6,
+       55.2,
+       55.8,
+       56.0,
+       54.1,
+       51.1
+      ]
+     },
+     "0.9": {
+      "low": [
+       11.5,
+       8.0,
+       8.5,
+       11.9,
+       15.2,
+       17.2,
+       17.5,
+       17.8,
+       18.1,
+       17.9,
+       15.7,
+       12.6
+      ],
+      "high": [
+       41.0,
+       44.3,
+       47.8,
+       53.0,
+       57.7,
+       60.7,
+       61.7,
+       62.5,
+       62.9,
+       63.1,
+       61.3,
+       58.3
+      ]
+     }
+    },
+    "alert_probability": [
+     0.0005,
+     0.0009,
+     0.0006,
+     0.0007,
+     0.0003,
+     0.0004,
+     0.0004,
+     0.0006,
+     0.0006,
+     0.0004,
+     0.0006,
+     0.001
+    ],
+    "alert_any": false,
+    "alert_max_prob": 0.001,
+    "alert_hours": [],
+    "peak": {
+     "index": 9,
+     "hour_label": "4 PM",
+     "hour_utc": "2026-12-26T00:00:00Z",
+     "aqi": 37.3,
+     "category": "Good"
+    },
+    "cleanest_window": {
+     "start_index": 0,
+     "end_index": 2,
+     "start_utc": "2026-12-25T15:00:00Z",
+     "end_utc": "2026-12-25T17:00:00Z",
+     "start_label": "7 AM",
+     "end_label": "9 AM",
+     "mean_aqi": 25.5,
+     "category": "Good"
+    }
+   }
+  },
+  {
+   "station_id": "06-087-0007",
+   "site_name": "Santa Cruz",
+   "city": "Santa Cruz",
+   "county": "Santa Cruz",
+   "display_name": "Santa Cruz",
+   "lat": 36.98332,
+   "lon": -121.98822,
+   "observed": {
+    "pm25": 4.3,
+    "ozone": 33.1,
+    "pm25_aqi": 24.0,
+    "ozone_aqi": 31.0,
+    "aqi": 36.0,
+    "main_pollutant": "ozone",
+    "category": "Good"
+   },
+   "forecast": {
+    "pm25_aqi": [
+     28.6,
+     32.2,
+     32.4,
+     32.5,
+     31.4,
+     31.7,
+     31.4,
+     32.9,
+     33.0,
+     33.8,
+     35.0,
+     35.9
+    ],
+    "ozone_aqi": [
+     28.5,
+     26.5,
+     26.7,
+     28.3,
+     30.5,
+     31.5,
+     31.9,
+     32.7,
+     32.2,
+     31.5,
+     28.4,
+     24.7
+    ],
+    "aqi": [
+     28.6,
+     32.2,
+     32.4,
+     32.5,
+     31.4,
+     31.7,
+     31.9,
+     32.9,
+     33.0,
+     33.8,
+     35.0,
+     35.9
+    ],
+    "aqi_category": [
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good"
+    ],
+    "main_pollutant": [
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "ozone",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25"
+    ],
+    "intervals": {
+     "0.5": {
+      "low": [
+       24.1,
+       27.1,
+       27.3,
+       27.3,
+       26.5,
+       26.9,
+       27.2,
+       28.0,
+       28.2,
+       28.7,
+       29.8,
+       31.1
+      ],
+      "high": [
+       32.7,
+       38.3,
+       39.6,
+       40.4,
+       40.1,
+       40.8,
+       41.3,
+       42.2,
+       42.6,
+       43.2,
+       44.5,
+       45.9
+      ]
+     },
+     "0.8": {
+      "low": [
+       18.4,
+       20.3,
+       20.1,
+       19.8,
+       18.8,
+       19.0,
+       19.3,
+       19.9,
+       20.0,
+       20.4,
+       21.6,
+       22.9
+      ],
+      "high": [
+       39.0,
+       45.9,
+       47.7,
+       49.0,
+       48.9,
+       49.8,
+       50.5,
+       51.6,
+       51.9,
+       52.6,
+       53.9,
+       55.4
+      ]
+     },
+     "0.9": {
+      "low": [
+       14.4,
+       15.3,
+       14.8,
+       14.3,
+       13.1,
+       13.3,
+       13.5,
+       14.2,
+       14.2,
+       14.4,
+       15.5,
+       17.0
+      ],
+      "high": [
+       43.9,
+       51.7,
+       54.0,
+       55.4,
+       55.5,
+       56.8,
+       57.7,
+       58.9,
+       59.0,
+       59.7,
+       61.1,
+       62.6
+      ]
+     }
+    },
+    "alert_probability": [
+     0.0006,
+     0.0011,
+     0.0013,
+     0.0015,
+     0.0014,
+     0.0013,
+     0.0016,
+     0.0017,
+     0.002,
+     0.0019,
+     0.0019,
+     0.002
+    ],
+    "alert_any": false,
+    "alert_max_prob": 0.002,
+    "alert_hours": [],
+    "peak": {
+     "index": 11,
+     "hour_label": "6 PM",
+     "hour_utc": "2026-12-26T02:00:00Z",
+     "aqi": 35.9,
+     "category": "Good"
+    },
+    "cleanest_window": {
+     "start_index": 0,
+     "end_index": 2,
+     "start_utc": "2026-12-25T15:00:00Z",
+     "end_utc": "2026-12-25T17:00:00Z",
+     "start_label": "7 AM",
+     "end_label": "9 AM",
+     "mean_aqi": 31.0,
+     "category": "Good"
+    }
+   }
+  },
+  {
+   "station_id": "06-099-0005",
+   "site_name": "Modesto-14th Street",
+   "city": "Modesto",
+   "county": "Stanislaus",
+   "display_name": "Modesto-14th Street",
+   "lat": 37.642165,
+   "lon": -120.994212,
+   "observed": {
+    "pm25": 3.8,
+    "ozone": 20.9,
+    "pm25_aqi": 21.0,
+    "ozone_aqi": 19.0,
+    "aqi": 46.0,
+    "main_pollutant": "pm25",
+    "category": "Good"
+   },
+   "forecast": {
+    "pm25_aqi": [
+     30.9,
+     35.6,
+     37.8,
+     38.7,
+     39.3,
+     38.9,
+     38.8,
+     39.8,
+     40.3,
+     41.5,
+     42.1,
+     42.9
+    ],
+    "ozone_aqi": [
+     16.1,
+     13.9,
+     14.8,
+     17.5,
+     20.4,
+     22.0,
+     22.7,
+     23.0,
+     23.1,
+     22.3,
+     20.3,
+     17.8
+    ],
+    "aqi": [
+     30.9,
+     35.6,
+     37.8,
+     38.7,
+     39.3,
+     38.9,
+     38.8,
+     39.8,
+     40.3,
+     41.5,
+     42.1,
+     42.9
+    ],
+    "aqi_category": [
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good"
+    ],
+    "main_pollutant": [
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25"
+    ],
+    "intervals": {
+     "0.5": {
+      "low": [
+       26.5,
+       30.6,
+       32.8,
+       33.5,
+       34.3,
+       34.1,
+       34.1,
+       34.8,
+       35.5,
+       36.3,
+       36.9,
+       38.0
+      ],
+      "high": [
+       35.1,
+       41.7,
+       45.1,
+       46.6,
+       48.0,
+       48.0,
+       48.3,
+       49.1,
+       49.9,
+       50.8,
+       51.6,
+       52.9
+      ]
+     },
+     "0.8": {
+      "low": [
+       20.8,
+       23.8,
+       25.5,
+       26.0,
+       26.7,
+       26.2,
+       26.2,
+       26.7,
+       27.3,
+       28.0,
+       28.7,
+       29.9
+      ],
+      "high": [
+       41.4,
+       49.4,
+       53.2,
+       55.2,
+       56.7,
+       57.0,
+       57.4,
+       58.4,
+       59.3,
+       60.2,
+       61.0,
+       62.4
+      ]
+     },
+     "0.9": {
+      "low": [
+       16.7,
+       18.8,
+       20.2,
+       20.5,
+       21.0,
+       20.5,
+       20.4,
+       21.0,
+       21.6,
+       22.1,
+       22.5,
+       23.9
+      ],
+      "high": [
+       46.2,
+       55.2,
+       59.5,
+       61.6,
+       63.4,
+       63.9,
+       64.6,
+       65.7,
+       66.4,
+       67.3,
+       68.1,
+       69.6
+      ]
+     }
+    },
+    "alert_probability": [
+     0.0013,
+     0.001,
+     0.0023,
+     0.0023,
+     0.0023,
+     0.0036,
+     0.003,
+     0.0029,
+     0.0038,
+     0.005,
+     0.0076,
+     0.0091
+    ],
+    "alert_any": false,
+    "alert_max_prob": 0.0091,
+    "alert_hours": [],
+    "peak": {
+     "index": 11,
+     "hour_label": "6 PM",
+     "hour_utc": "2026-12-26T02:00:00Z",
+     "aqi": 42.9,
+     "category": "Good"
+    },
+    "cleanest_window": {
+     "start_index": 0,
+     "end_index": 2,
+     "start_utc": "2026-12-25T15:00:00Z",
+     "end_utc": "2026-12-25T17:00:00Z",
+     "start_label": "7 AM",
+     "end_label": "9 AM",
+     "mean_aqi": 34.8,
+     "category": "Good"
+    }
+   }
+  },
+  {
+   "station_id": "06-107-2003",
+   "site_name": "Visalia-W. Ashland Avenue",
+   "city": "Visalia",
+   "county": "Tulare",
+   "display_name": "Visalia-W. Ashland Avenue",
+   "lat": 36.30815,
+   "lon": -119.3129,
+   "observed": {
+    "pm25": 11.0,
+    "ozone": 12.7,
+    "pm25_aqi": 55.0,
+    "ozone_aqi": 11.0,
+    "aqi": 57.0,
+    "main_pollutant": "pm25",
+    "category": "Moderate"
+   },
+   "forecast": {
+    "pm25_aqi": [
+     57.5,
+     56.0,
+     54.4,
+     53.3,
+     51.9,
+     51.2,
+     50.5,
+     50.7,
+     50.8,
+     52.4,
+     53.5,
+     54.2
+    ],
+    "ozone_aqi": [
+     9.5,
+     9.0,
+     10.3,
+     12.7,
+     16.6,
+     18.5,
+     19.7,
+     21.0,
+     20.8,
+     20.7,
+     17.6,
+     14.9
+    ],
+    "aqi": [
+     57.5,
+     56.0,
+     54.4,
+     53.3,
+     51.9,
+     51.2,
+     50.5,
+     50.7,
+     50.8,
+     52.4,
+     53.5,
+     54.2
+    ],
+    "aqi_category": [
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate"
+    ],
+    "main_pollutant": [
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25"
+    ],
+    "intervals": {
+     "0.5": {
+      "low": [
+       53.0,
+       51.0,
+       49.3,
+       48.1,
+       46.9,
+       46.4,
+       45.9,
+       45.8,
+       46.1,
+       47.2,
+       48.3,
+       49.4
+      ],
+      "high": [
+       61.6,
+       62.1,
+       61.6,
+       61.2,
+       60.6,
+       60.3,
+       60.0,
+       60.1,
+       60.5,
+       61.7,
+       63.0,
+       64.2
+      ]
+     },
+     "0.8": {
+      "low": [
+       47.3,
+       44.2,
+       42.1,
+       40.7,
+       39.2,
+       38.6,
+       37.9,
+       37.7,
+       37.9,
+       38.9,
+       40.1,
+       41.2
+      ],
+      "high": [
+       67.9,
+       69.7,
+       69.7,
+       69.8,
+       69.3,
+       69.4,
+       69.2,
+       69.4,
+       69.8,
+       71.1,
+       72.4,
+       73.8
+      ]
+     },
+     "0.9": {
+      "low": [
+       43.3,
+       39.2,
+       36.8,
+       35.1,
+       33.5,
+       32.8,
+       32.1,
+       32.0,
+       32.1,
+       33.0,
+       34.0,
+       35.3
+      ],
+      "high": [
+       72.8,
+       75.5,
+       76.0,
+       76.2,
+       76.0,
+       76.3,
+       76.3,
+       76.7,
+       76.9,
+       78.2,
+       79.6,
+       80.9
+      ]
+     }
+    },
+    "alert_probability": [
+     0.0057,
+     0.0089,
+     0.0027,
+     0.0037,
+     0.0338,
+     0.0312,
+     0.0123,
+     0.0118,
+     0.0121,
+     0.0131,
+     0.0135,
+     0.0398
+    ],
+    "alert_any": false,
+    "alert_max_prob": 0.0398,
+    "alert_hours": [],
+    "peak": {
+     "index": 0,
+     "hour_label": "7 AM",
+     "hour_utc": "2026-12-25T15:00:00Z",
+     "aqi": 57.5,
+     "category": "Moderate"
+    },
+    "cleanest_window": {
+     "start_index": 6,
+     "end_index": 8,
+     "start_utc": "2026-12-25T21:00:00Z",
+     "end_utc": "2026-12-25T23:00:00Z",
+     "start_label": "1 PM",
+     "end_label": "3 PM",
+     "mean_aqi": 50.7,
+     "category": "Moderate"
+    }
+   }
+  },
+  {
+   "station_id": "06-111-0007",
+   "site_name": "Thousand Oaks",
+   "city": "Thousand Oaks",
+   "county": "Ventura",
+   "display_name": "Thousand Oaks",
+   "lat": 34.210169,
+   "lon": -118.870509,
+   "observed": {
+    "pm25": 13.1,
+    "ozone": 5.6,
+    "pm25_aqi": 58.0,
+    "ozone_aqi": 5.0,
+    "aqi": 47.0,
+    "main_pollutant": "pm25",
+    "category": "Good"
+   },
+   "forecast": {
+    "pm25_aqi": [
+     59.5,
+     58.7,
+     56.0,
+     53.2,
+     50.4,
+     48.2,
+     44.9,
+     44.6,
+     44.3,
+     45.4,
+     50.4,
+     53.4
+    ],
+    "ozone_aqi": [
+     3.8,
+     5.4,
+     10.9,
+     18.0,
+     25.2,
+     29.0,
+     31.6,
+     33.6,
+     34.2,
+     32.7,
+     26.2,
+     19.8
+    ],
+    "aqi": [
+     59.5,
+     58.7,
+     56.0,
+     53.2,
+     50.4,
+     48.2,
+     44.9,
+     44.6,
+     44.3,
+     45.4,
+     50.4,
+     53.4
+    ],
+    "aqi_category": [
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Moderate",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Good",
+     "Moderate",
+     "Moderate"
+    ],
+    "main_pollutant": [
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25",
+     "pm25"
+    ],
+    "intervals": {
+     "0.5": {
+      "low": [
+       55.0,
+       53.7,
+       50.9,
+       48.0,
+       45.5,
+       43.4,
+       40.2,
+       39.7,
+       39.5,
+       40.2,
+       45.2,
+       48.6
+      ],
+      "high": [
+       63.6,
+       64.8,
+       63.2,
+       61.1,
+       59.1,
+       57.3,
+       54.3,
+       53.9,
+       53.9,
+       54.8,
+       59.9,
+       63.4
+      ]
+     },
+     "0.8": {
+      "low": [
+       49.3,
+       46.8,
+       43.7,
+       40.5,
+       37.8,
+       35.6,
+       32.3,
+       31.6,
+       31.3,
+       32.0,
+       37.0,
+       40.4
+      ],
+      "high": [
+       70.0,
+       72.4,
+       71.3,
+       69.7,
+       67.9,
+       66.3,
+       63.5,
+       63.2,
+       63.2,
+       64.2,
+       69.3,
+       73.0
+      ]
+     },
+     "0.9": {
+      "low": [
+       45.3,
+       41.8,
+       38.4,
+       35.0,
+       32.1,
+       29.8,
+       26.4,
+       25.8,
+       25.5,
+       26.0,
+       30.8,
+       34.5
+      ],
+      "high": [
+       74.8,
+       78.2,
+       77.6,
+       76.1,
+       74.6,
+       73.3,
+       70.7,
+       70.5,
+       70.4,
+       71.3,
+       76.4,
+       80.1
+      ]
+     }
+    },
+    "alert_probability": [
+     0.0018,
+     0.0037,
+     0.0046,
+     0.0063,
+     0.003,
+     0.0028,
+     0.002,
+     0.0019,
+     0.0023,
+     0.0031,
+     0.0055,
+     0.0049
+    ],
+    "alert_any": false,
+    "alert_max_prob": 0.0063,
+    "alert_hours": [],
+    "peak": {
+     "index": 0,
+     "hour_label": "7 AM",
+     "hour_utc": "2026-12-25T15:00:00Z",
+     "aqi": 59.5,
+     "category": "Moderate"
+    },
+    "cleanest_window": {
+     "start_index": 6,
+     "end_index": 8,
+     "start_utc": "2026-12-25T21:00:00Z",
+     "end_utc": "2026-12-25T23:00:00Z",
+     "start_label": "1 PM",
+     "end_label": "3 PM",
+     "mean_aqi": 44.6,
+     "category": "Good"
+    }
+   }
+  }
+ ]
+}

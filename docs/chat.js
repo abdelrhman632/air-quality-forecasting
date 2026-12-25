@@ -1,0 +1,338 @@
+/* Interactive chatbox for the static dashboard (runs entirely in the browser).
+ *
+ * Rule-based intent + location parsing and grounded answer templates over the active
+ * forecast dataset (live.json or the historical forecasts.json) — a JavaScript port
+ * of the project's Python assistant (aqf/nlp.py template engine). Answers are built
+ * from the forecast values at question time; there is no predefined Q&A list.
+ *
+ * Public API: window.AQFChat.init({ getState }) and window.AQFChat.onStationChange().
+ */
+(function () {
+  "use strict";
+
+  const ALERT_AQI = 100;
+  const EXTRA_ALIASES = {
+    "Los Angeles": ["la", "l.a.", "downtown la", "downtown los angeles", "north main", "north main street"],
+    "Anaheim": ["orange county"],
+    "Mira Loma": ["van buren"],
+    "Rubidoux": ["riverside"],
+    "Fresno": ["garland"],
+    "Sacramento": ["t street", "sacramento 1309 t street"],
+    "San Diego": ["sherman elementary"]
+  };
+  const NON_PLACE_WORDS = new Set([
+    "today", "tonight", "tomorrow", "now", "the", "this", "that", "it", "my", "me", "a", "an",
+    "morning", "afternoon", "evening", "night", "next", "coming", "later", "noon", "midnight",
+    "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+    "january", "february", "march", "april", "may", "june", "july", "august", "september",
+    "october", "november", "december", "pacific", "pst", "pdt", "california", "ca", "usa",
+    "outdoor", "outside", "exercise", "running", "work", "school", "home", "here", "there",
+    "aqi", "pm2.5", "pm25", "pm10", "ozone", "o3", "no2", "so2", "co", "air", "quality",
+    "forecast", "weather", "unhealthy", "moderate", "good", "sensitive", "groups", "alert"
+  ]);
+  const UNKNOWN_IGNORE = new Set([
+    "i", "i'm", "im", "aqi", "pm2.5", "pm25", "pm10", "ozone", "o3", "no2", "so2", "co", "california", "usa",
+    "pacific", "pst", "pdt", "today", "tonight", "tomorrow", "monday", "tuesday", "wednesday", "thursday",
+    "friday", "saturday", "sunday", "january", "february", "march", "april", "may", "june", "july",
+    "august", "september", "october", "november", "december", "please", "should", "will", "when", "what",
+    "where", "which", "how", "is", "are", "can", "could", "do", "does", "did", "the", "tell", "show", "give"
+  ]);
+  const INTENT_RULES = [
+    ["best_time", ["best time", "good time", "cleanest", "when should i", "when to go", "when can i", "go outside",
+      "outdoor", "outside", "go for a run", "jog", "hike", "walk", "exercise", "safest time",
+      "best window", "cleanest window", "when is it best", "when is the best"]],
+    ["unhealthy_alert", ["unhealthy", "alert", "warning", "bad air", "hazard", "should i worry", "should i be worried",
+      "danger", "sensitive group", "exceed", "spike", "polluted", "worse than", "is it safe",
+      "will it be bad", "become bad"]],
+    ["main_pollutant", ["main pollutant", "which pollutant", "what pollutant", "what is the pollutant", "pm2.5 or ozone",
+      "pollutant is driving", "which pollution", "what pollution"]],
+    ["peak", ["peak", "worst", "highest", "maximum", "max aqi", "when will it be worst", "when is the worst",
+      "when will it peak", "dirtiest"]],
+    ["uncertainty", ["uncertain", "uncertainty", "confidence", "confident", "how sure", "accurate", "accuracy",
+      "range", "interval", "margin", "error", "reliable", "trust"]],
+    ["current", ["right now", "currently", "right this moment", "at the moment", "latest reading", "observed",
+      "current aqi", "current air", "how is the air now", "what is the aqi now"]]
+  ];
+
+  function norm(text) { return String(text).toLowerCase().replace(/[^a-z0-9\s]/g, ""); }
+  function escapeRegExp(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+  function pct(p) { return `${Math.round(Number(p) * 100)}%`; }
+  function f0(v) { const n = Number(v); return Number.isFinite(n) ? n.toFixed(0) : "n/a"; }
+  function cityOf(st) { return st.city || st.site_name || st.station_id; }
+
+  function classifyIntentRules(question) {
+    const q = question.toLowerCase();
+    if (/\b(now|currently|presently)\b/.test(q) && !/\b(next|tomorrow|later|hours?)\b/.test(q)) return "current";
+    for (const [intent, keywords] of INTENT_RULES) {
+      if (keywords.some((k) => q.includes(k))) return intent;
+    }
+    return "overall";
+  }
+
+  function buildAliases(forecasts) {
+    const seen = new Set();
+    const aliases = [];
+    for (const st of forecasts.stations) {
+      const names = [st.city || "", st.site_name || "", st.display_name || ""];
+      const extra = EXTRA_ALIASES[st.city || ""] || [];
+      for (const raw of names.concat(extra)) {
+        const alias = norm(raw).trim();
+        const key = alias + "|" + st.station_id;
+        if (alias.length >= 2 && !seen.has(key)) { seen.add(key); aliases.push([alias, st.station_id]); }
+      }
+    }
+    aliases.sort((a, b) => b[0].length - a[0].length);
+    return aliases;
+  }
+
+  function matchAlias(text, aliases) {
+    const padded = " " + norm(text) + " ";
+    let best = null;
+    for (const [alias, sid] of aliases) {
+      const m = new RegExp("\\b" + escapeRegExp(alias) + "\\b").exec(padded);
+      if (!m) continue;
+      const cand = [m.index, -alias.length, sid];
+      if (!best || cand[0] < best[0] || (cand[0] === best[0] && cand[1] < best[1])) best = cand;
+    }
+    return best ? best[2] : null;
+  }
+
+  function isKnownAlias(text, aliases) {
+    const n = norm(text).trim();
+    return aliases.some(([a]) => new RegExp("\\b" + escapeRegExp(a) + "\\b").test(n));
+  }
+
+  function detectUnknownPlace(text, aliases) {
+    const prep = /\b(?:in|at|near|around|for|from|about)\s+([A-Z][A-Za-z.'-]+(?:\s+[A-Z][A-Za-z.'-]+)*)/g;
+    let m;
+    while ((m = prep.exec(text)) !== null) {
+      const phrase = m[1].trim();
+      const n = norm(phrase).trim();
+      const first = n.split(/\s+/)[0] || "";
+      if (!n || NON_PLACE_WORDS.has(first)) continue;
+      if (isKnownAlias(phrase, aliases)) continue;
+      return phrase;
+    }
+    const cap = /\b[A-Z][A-Za-z.'-]+\b/g;
+    while ((m = cap.exec(text)) !== null) {
+      if (m.index === 0) continue;
+      const low = norm(m[0]).trim();
+      if (!low || UNKNOWN_IGNORE.has(low) || NON_PLACE_WORDS.has(low)) continue;
+      if (isKnownAlias(m[0], aliases)) continue;
+      return m[0];
+    }
+    return null;
+  }
+
+  function extractIntentLocation(question, forecasts, defaultStationId) {
+    const aliases = buildAliases(forecasts);
+    const byId = Object.fromEntries(forecasts.stations.map((s) => [s.station_id, s]));
+    const ruleIntent = classifyIntentRules(question);
+    const ruleStation = matchAlias(question, aliases);
+    if (ruleStation) {
+      return { intent: ruleIntent, station_id: ruleStation, status: "ok", location_text: cityOf(byId[ruleStation]) };
+    }
+    const unknown = detectUnknownPlace(question, aliases);
+    if (unknown) {
+      return { intent: ruleIntent, station_id: null, status: "unavailable_location", location_text: unknown };
+    }
+    if (defaultStationId && byId[defaultStationId]) {
+      return { intent: ruleIntent, station_id: defaultStationId, status: "ok", location_text: cityOf(byId[defaultStationId]) };
+    }
+    return { intent: ruleIntent, station_id: null, status: "ask_location", location_text: null };
+  }
+
+  function forecastCities(forecasts) {
+    const names = [];
+    for (const st of forecasts.stations) {
+      const name = cityOf(st);
+      if (!names.includes(name)) names.push(name);
+    }
+    return names;
+  }
+
+  function templateAnswer(intent, st, forecasts) {
+    const city = cityOf(st);
+    const f = st.forecast;
+    const obs = st.observed || {};
+    const labels = forecasts.hour_labels;
+    const aqi = f.aqi;
+    const cat = f.aqi_category;
+    const peak = f.peak;
+    const cw = f.cleanest_window;
+    const q80 = f.intervals["0.8"];
+    const low80 = q80.low;
+    const high80 = q80.high;
+    const alertHours = f.alert_hours || [];
+    const alertMaxPct = pct(f.alert_max_prob);
+
+    if (intent === "best_time") {
+      let text = `In ${city}, the cleanest 3-hour window is ${cw.start_label}–${cw.end_label} (average AQI ${f0(cw.mean_aqi)}, ${cw.category}).`;
+      text += f.alert_any
+        ? ` Unhealthy air is possible around ${alertHours.join(", ")} (alert probability up to ${alertMaxPct}).`
+        : " No unhealthy air (AQI above 100) is expected in the next 12 hours.";
+      return text;
+    }
+    if (intent === "unhealthy_alert") {
+      if (f.alert_any) {
+        return `Yes — an unhealthy-air alert is possible in ${city} around ${alertHours.join(", ")}; the alert probability peaks at ${alertMaxPct}, and the highest predicted AQI is ${f0(peak.aqi)} (${peak.category}) around ${peak.hour_label}.`;
+      }
+      return `No unhealthy air (AQI above ${ALERT_AQI}) is expected in ${city} over the next 12 hours: the highest alert probability is ${alertMaxPct} and the peak predicted AQI is ${f0(peak.aqi)} (${peak.category}) around ${peak.hour_label}.`;
+    }
+    if (intent === "main_pollutant") {
+      const pm = f.pm25_aqi, oz = f.ozone_aqi;
+      const mainHours = f.main_pollutant.filter((m) => m === "pm25").length;
+      const driver = pm[peak.index] >= oz[peak.index] ? "PM2.5" : "ozone";
+      return `In ${city}, ${driver} is the main pollutant at the forecast peak (${peak.hour_label}, AQI ${f0(peak.aqi)}); PM2.5 drives the AQI in ${mainHours} of the next 12 hours and ozone in ${12 - mainHours}. At the peak hour, PM2.5 AQI is ${f0(pm[peak.index])} and ozone AQI is ${f0(oz[peak.index])}.`;
+    }
+    if (intent === "peak") {
+      return `In ${city}, the highest predicted AQI over the next 12 hours is ${f0(peak.aqi)} (${peak.category}) around ${peak.hour_label}. The cleanest 3-hour window is ${cw.start_label}–${cw.end_label} (average AQI ${f0(cw.mean_aqi)}).`;
+    }
+    if (intent === "current") {
+      let cur;
+      if (obs.aqi === null || obs.aqi === undefined) {
+        cur = `Latest observation in ${city} is unavailable`;
+      } else {
+        cur = `Latest observation in ${city}: AQI ${f0(obs.aqi)} (${obs.category})`;
+        if (obs.main_pollutant) cur += `, driven by ${obs.main_pollutant === "pm25" ? "PM2.5" : "ozone"}`;
+      }
+      return `${cur}. For the next hours the AQI is forecast around ${f0(aqi[0])} (${labels[0]}) to ${f0(aqi[5])} (${labels[5]}), peaking at ${f0(peak.aqi)} around ${peak.hour_label}.`;
+    }
+    if (intent === "uncertainty") {
+      const covMap = (forecasts.overall_test_metrics || {}).mean_coverage_by_level || {};
+      const cov80 = covMap["0.8"];
+      const widths = low80.map((lo, i) => high80[i] - lo);
+      const avgW = widths.reduce((a, b) => a + b, 0) / widths.length;
+      const covText = cov80 !== undefined ? ` (calibrated coverage ${f0(cov80 * 100)}% on held-out 2025 data)` : "";
+      return `In ${city}, the 80% prediction interval spans about ±${f0(avgW / 2)} AQI points on average over the next 12 hours: the range is ${f0(low80[0])}–${f0(high80[0])} at ${labels[0]} and ${f0(low80[11])}–${f0(high80[11])} at ${labels[11]}${covText}. Alert probability peaks at ${alertMaxPct}.`;
+    }
+    if (intent === "other") {
+      return "I can answer questions about the 12-hour air quality forecast for: " + forecastCities(forecasts).join(", ") +
+        ". Ask about the overall forecast, the best time to go outside, or whether the air will become unhealthy.";
+    }
+    let text = `In ${city}, the AQI is forecast to be ${f0(aqi[0])} (${cat[0]}) at ${labels[0]} and ${f0(aqi[5])} (${cat[5]}) at ${labels[5]}, peaking at ${f0(peak.aqi)} (${peak.category}) around ${peak.hour_label}. ` +
+      `The cleanest 3-hour window is ${cw.start_label}–${cw.end_label} (average AQI ${f0(cw.mean_aqi)}). ` +
+      `The 80% range at the peak is ${f0(low80[peak.index])}–${f0(high80[peak.index])}.`;
+    text += f.alert_any
+      ? ` Unhealthy air is possible around ${alertHours.join(", ")} (alert probability up to ${alertMaxPct}).`
+      : " No unhealthy air alert is expected.";
+    return text;
+  }
+
+  function unavailableAnswer(status, locationText, forecasts) {
+    if (status === "unavailable_location") {
+      return `I don't have a forecast for ${locationText || "that location"}. Forecasts are available for: ${forecastCities(forecasts).join(", ")}.`;
+    }
+    return `Which location do you mean? I have forecasts for: ${forecastCities(forecasts).join(", ")}.`;
+  }
+
+  /* ================================================================ chat UI state */
+  let ctx = null;
+
+  function $id(id) { return document.getElementById(id); }
+  function getForecasts() { return ctx.getState().forecasts; }
+  function getSelectedStation() {
+    const s = ctx.getState();
+    return s.forecasts.stations[s.stationIdx];
+  }
+
+  function init(options) {
+    ctx = options;
+    const log = $id("chatLog");
+    const form = $id("chatForm");
+    const input = $id("chatInput");
+    if (!log || !form || !input) return;
+
+    form.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const q = input.value.trim();
+      if (!q) return;
+      input.value = "";
+      sendQuestion(q);
+    });
+
+    renderSuggestions();
+    addMessage(
+      "assistant",
+      `Hi! I'm the air quality forecast assistant. Ask me anything about the next 12 hours for any of the 15 stations — ` +
+      `for example "When is the best time to go outside in Fresno?", "Will the air become unhealthy later in Rubidoux?" or ` +
+      `"What is the air quality right now in Santa Barbara?". If you don't name a place I'll use the station selected on the map. ` +
+      `Answers are built from the active forecast (live or historical) using grounded rules — no API key and no predefined answers.`,
+      "grounded assistant · greeting"
+    );
+    onStationChange();
+  }
+
+  function onStationChange() {
+    const hint = $id("chatHint");
+    if (!hint || !ctx) return;
+    const s = ctx.getState();
+    const st = s.forecasts.stations[s.stationIdx];
+    const mode = s.isLive ? "live" : "historical";
+    hint.textContent = `Active dataset: ${mode} forecast · no location in your question? I'll use the station selected on the map: ${cityOf(st)} — ${st.site_name}.`;
+  }
+
+  function renderSuggestions() {
+    const box = $id("chatSuggestions");
+    if (!box) return;
+    const examples = [
+      "What is the air quality right now in Santa Barbara?",
+      "What will the air quality be like in Los Angeles over the next 12 hours?",
+      "When is the best time to go outside in Fresno?",
+      "Will the air become unhealthy later in Rubidoux?",
+      "Which pollutant is driving the air quality in Mira Loma?",
+      "How uncertain is the forecast for Salinas?",
+      "What is the air quality in New York right now?"
+    ];
+    box.innerHTML = examples.map((q) => `<button type="button" class="chip" data-q="${q.replace(/"/g, "&quot;")}">${q}</button>`).join("");
+    box.querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => {
+      const input = $id("chatInput");
+      if (input.disabled) return;
+      sendQuestion(b.dataset.q);
+    }));
+  }
+
+  function scrollLog() { const log = $id("chatLog"); if (log) log.scrollTop = log.scrollHeight; }
+
+  function addMessage(role, text, meta) {
+    const log = $id("chatLog");
+    const wrap = document.createElement("div");
+    wrap.className = `msg ${role}`;
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
+    bubble.textContent = text;
+    wrap.appendChild(bubble);
+    const metaEl = document.createElement("div");
+    metaEl.className = "msg-meta";
+    metaEl.textContent = meta || "";
+    wrap.appendChild(metaEl);
+    log.appendChild(wrap);
+    scrollLog();
+    return { wrap, bubble, metaEl };
+  }
+
+  function sendQuestion(question) {
+    const forecasts = getForecasts();
+    if (!question || !question.trim()) return;
+    const s = ctx.getState();
+    addMessage("user", question, "");
+    const placeholder = addMessage("assistant", "Retrieving the forecast …", "");
+    const selected = s.forecasts.stations[s.stationIdx];
+    const parsed = extractIntentLocation(question, forecasts, selected.station_id);
+    let result;
+    if (parsed.status !== "ok") {
+      result = { answer: unavailableAnswer(parsed.status, parsed.location_text, forecasts), intent: parsed.intent, city: null, status: parsed.status };
+    } else {
+      const target = forecasts.stations.find((x) => x.station_id === parsed.station_id);
+      result = { answer: templateAnswer(parsed.intent, target, forecasts), intent: parsed.intent, city: cityOf(target), status: "ok" };
+    }
+    placeholder.bubble.textContent = result.answer;
+    const mode = s.isLive ? "live forecast" : "historical case-study forecast";
+    placeholder.metaEl.textContent = `intent: ${result.intent} · location: ${result.city || result.status} · grounded template · ${mode}`;
+    scrollLog();
+    const input = $id("chatInput");
+    if (input) input.focus();
+  }
+
+  window.AQFChat = { init, onStationChange, sendQuestion, extractIntentLocation, templateAnswer };
+})();
