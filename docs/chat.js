@@ -327,7 +327,10 @@
       result = { answer: templateAnswer(parsed.intent, target, forecasts), intent: parsed.intent, city: cityOf(target), status: "ok" };
     }
     placeholder.bubble.textContent = result.answer;
-    const mode = s.isLive ? "live forecast" : "historical case-study forecast";
+    const updated = (forecasts.generated_at || "").slice(11, 16);
+    const mode = s.isLive
+      ? `live forecast (data updated ${updated} UTC; “now” refreshed from Open-Meteo in your browser)`
+      : `historical case-study forecast (origin ${(forecasts.origin_local || "").slice(0, 16).replace("T", " ")} Pacific)`;
     placeholder.metaEl.textContent = `intent: ${result.intent} · location: ${result.city || result.status} · grounded template · ${mode}`;
     scrollLog();
     const input = $id("chatInput");

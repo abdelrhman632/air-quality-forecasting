@@ -187,7 +187,8 @@ table.data tr.best td { background: #eefaf2; }
 .msg-meta { font-size: 11.5px; color: var(--muted); margin-top: 4px; padding: 0 4px; }
 .msg-meta:empty { display: none; }
 
-.chat-suggestions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 10px; }
+.chat-suggest-note { font-size: 12.5px; color: var(--muted); margin: 12px 2px 0; }
+.chat-suggestions { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
 .chip {
   border: 1px solid #c8d6e8; background: #ffffff; color: #1c3b5e; border-radius: 999px;
   padding: 6px 11px; font-size: 12.5px; cursor: pointer; text-align: left;
