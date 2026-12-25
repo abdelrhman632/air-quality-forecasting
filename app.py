@@ -172,7 +172,7 @@ def forecast_chart(station: dict, forecasts: dict) -> go.Figure:
     f = station["forecast"]
     obs = station["observed"]
     labels = forecasts["hour_labels"]
-    x = ["Now"] + labels
+    x = ["Origin"] + labels
     fig = go.Figure()
 
     bands = [
@@ -219,9 +219,9 @@ def forecast_chart(station: dict, forecasts: dict) -> go.Figure:
     if obs.get("aqi") is not None:
         fig.add_trace(
             go.Scatter(
-                x=["Now"], y=[obs["aqi"]], mode="markers", name="Now (observed)",
+                x=["Origin"], y=[obs["aqi"]], mode="markers", name="At origin (observed)",
                 marker=dict(size=11, color=CATEGORY_COLORS.get(obs["category"], "#888"), symbol="diamond", line=dict(color="#111", width=1.2)),
-                hovertemplate="Now: AQI %{y:.0f}<br>" + str(obs["category"]) + "<extra></extra>",
+                hovertemplate="Origin: AQI %{y:.0f}<br>" + str(obs["category"]) + "<extra></extra>",
             )
         )
     fig.add_hline(
@@ -258,7 +258,7 @@ st.title("🌤️ 12-Hour+ Air Quality Forecasting")
 origin_local = pd.Timestamp(forecasts["origin_local"]).strftime("%b %d, %Y %I:%M %p")
 sel_model = forecasts["selected_model"]
 st.caption(
-    f"California demo · forecast origin {origin_local} (Pacific) · selected model: "
+    f"California historical case study (not today's conditions) · forecast origin {origin_local} (Pacific) · selected model: "
     f"{sel_model['model']} ({sel_model['weather'].replace('_', ' ')}) · "
     f"{len(stations)} stations · forecast hours +1 to +12"
 )
@@ -296,7 +296,7 @@ with tab_map:
     st.subheader(f"{selected['city']} — {selected['site_name']}")
     c1, c2, c3, c4, c5 = st.columns(5)
     now_txt = f"{sobs['aqi']:.0f}" if sobs.get("aqi") is not None else "n/a"
-    c1.metric("Now (observed)", now_txt, f"{sobs['category']} · AQI", delta_color="off")
+    c1.metric("At origin (observed)", now_txt, f"{sobs['category']} · AQI", delta_color="off")
     c2.metric(f"+{hour_idx + 1}h forecast ({hour_label})", f"{sf['aqi'][hour_idx]:.0f}", sf["aqi_category"][hour_idx], delta_color="off")
     c3.metric("Peak in next 12h", f"{sf['peak']['aqi']:.0f}", f"{sf['peak']['hour_label']} · {sf['peak']['category']}", delta_color="off")
     cw = sf["cleanest_window"]
@@ -337,7 +337,7 @@ with tab_map:
                 st.rerun()
         if selected["observed"].get("pm25") is not None:
             st.caption(
-                f"Latest observation ({selected['city']}): PM2.5 {sobs['pm25']} µg/m³ (AQI {sobs['pm25_aqi']:.0f}), "
+                f"Observation at forecast origin ({selected['city']}): PM2.5 {sobs['pm25']} µg/m³ (AQI {sobs['pm25_aqi']:.0f}), "
                 f"ozone {sobs['ozone']} ppb (AQI {sobs['ozone_aqi']:.0f}), main pollutant: "
                 f"{'PM2.5' if sobs['main_pollutant'] == 'pm25' else 'ozone'}."
             )

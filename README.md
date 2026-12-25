@@ -1,12 +1,18 @@
 # 12-Hour+ Air Quality Forecasting (California)
 
-An end-to-end AI system that forecasts hourly air quality for the next **12 hours** at California monitoring stations and explains the forecast in plain language. It compares seven forecasting approaches, adds calibrated uncertainty ranges, predicts unhealthy-air alerts, generates a spatial ozone heat map with a conditional diffusion model, and answers questions with a **local** LLM (no API key).
+An end-to-end AI system that forecasts hourly air quality for the next **12 hours** at California monitoring stations and explains the forecast in plain language. It compares seven forecasting approaches, adds calibrated uncertainty ranges, predicts unhealthy-air alerts, generates a spatial ozone heat map with a conditional diffusion model, and answers questions with a **local** LLM (no API key) — or, on the static dashboard, with an in-browser grounded chatbox.
 
-**Live dashboard:** [https://abdelrhman632.github.io/air-quality-forecasting/](https://abdelrhman632.github.io/air-quality-forecasting/) — interactive static export (map, forecast chart, heat-map overlay, pre-generated local-LLM Q&A, evaluation tables). The full Streamlit app with live chat is in this repository (`app.py`) and runs with `streamlit run app.py` or the included Dockerfile.
+**Live dashboard:** [https://abdelrhman632.github.io/air-quality-forecasting/](https://abdelrhman632.github.io/air-quality-forecasting/)
+
+> **Two modes on the dashboard**
+> - **🟢 Live forecast (default):** “live now” AQI is fetched from the free **Open-Meteo Air Quality API** each time the page loads; the 12-hour forecast, intervals, alerts and ozone heat map come from this project's trained models, refreshed **hourly by GitHub Actions** using Open-Meteo live inputs and weather forecasts.
+> - **🗓️ Historical case study (10 May 2025 08:00 PDT):** a replay of official EPA AirData + NASA POWER observations where the evaluation numbers were produced. Its “observed” values are from May 2025 — **not today**.
+>
+> **Why values differ from IQAir / EPA NowCast:** different providers use different monitors/models and AQI averaging definitions (official AQI uses 24-hour PM2.5 / 8-hour ozone; our model uses hourly EPA breakpoints). Open-Meteo's CAMS-based US AQI is not IQAir's number, and the 12-hour forecast is *our* N-BEATS model's prediction, not IQAir's forecast.
 
 > Predictive Analytics course project — team: Youssef Hany (221005893) · Abdelrhman Yasser (221004349).
 
-![Static dashboard screenshot](artifacts/figures/static_site_screenshot.png)
+![Live dashboard screenshot](artifacts/figures/static_live_screenshot.png)
 
 ## What is in this repository
 
@@ -18,13 +24,13 @@ An end-to-end AI system that forecasts hourly air quality for the next **12 hour
 | **Alerts** | A separate XGBoost classifier estimates the probability that overall AQI exceeds 100 (unhealthy for sensitive groups) at every future hour. |
 | **Explainability** | TreeSHAP feature attributions for the weather-enabled XGBoost models. |
 | **Heat map** | A conditional DDPM (small U-Net on a 32×32 grid) generates South Coast ozone fields conditioned on station forecasts, weather, an availability mask and an IDW prior; multiple samples show spatial uncertainty. |
-| **NLP assistant** | Local Ollama model `qwen3:4b-instruct` extracts intent/location and answers questions grounded on the forecast JSON; deterministic fallbacks keep it working without Ollama. |
-| **Interactive apps** | `app.py` (Streamlit: clickable map, forecast chart, heat-map overlay, chat, evaluation dashboard) and `docs/` (static GitHub Pages export of the dashboard). |
+| **Chatbox / NLP assistant** | Static dashboard: in-browser chatbox that parses intent + location and answers from the active forecast (live or historical) with grounded rules — no predefined questions. Streamlit app: same rules plus local Ollama `qwen3:4b-instruct` for free-form answers. |
+| **Live pipeline** | GitHub Actions workflow (`.github/workflows/live-update.yml`) runs hourly: Open-Meteo live data → trained models in `live_models/` → updated `docs/data/live*` committed → GitHub Pages redeploys. |
 | **Deployment** | GitHub Pages (static dashboard, live) + `Dockerfile` for the full Streamlit app. |
 
 ## Results at a glance
 
-All numbers are on the held-out **2025** test year (train = 2022–2023, calibration = 2024, test = 2025); errors are in AQI points.
+All numbers are on the held-out **2025** test year from the historical research study (train = 2022–2023, calibration = 2024, test = 2025); errors are in AQI points.
 
 ### Point forecasts — mean over horizons 1–12 (lower is better)
 
@@ -105,24 +111,46 @@ DDPM beats IDW at 3 of 4 held-out stations (West Los Angeles 7.91 vs 8.22, Fonta
 
 | Mode | Intent accuracy | Location / status accuracy | Grounded answer checks | All checks |
 |---|---:|---:|---:|---:|
-| Local LLM pipeline (`qwen3:4b-instruct` + rules) | 100% | 100% | 100% | 21/21 |
-| Template-only fallback (no LLM) | 100% | 100% | 100% | 21/21 |
+| Local LLM pipeline (`qwen3:4b-instruct` + rules, Streamlit app) | 100% | 100% | 100% | 21/21 |
+| Rule-based + grounded template fallback (same logic as the static chatbox) | 100% | 100% | 100% | 21/21 |
 
-In the LLM mode, 17 answers were generated by the local model and 4 by the template path (unavailable places and “ask for location” cases). The test set covers all intents, 13 known locations, 3 out-of-coverage places, and default-station behaviour; it is small and purpose-built for this project.
+The static dashboard chatbox is a JavaScript port of the rule-based/template pipeline: it parses intent (overall forecast, best time outside, unhealthy-air alerts, main pollutant, peak, current conditions, uncertainty) and location, then builds the answer from the active forecast values at question time. The Streamlit app uses the local Ollama model for free-form phrasing with the same grounding and fallback. The labelled test set covers all intents, 13 known locations, 3 out-of-coverage places, and default-station behaviour; it is small and purpose-built for this project.
+
+## How the live mode works
+
+1. **On page load (browser):** the dashboard fetches current conditions for all 15 stations from the free **Open-Meteo Air Quality API** (`us_aqi`, `pm2_5`, `ozone`; no API key, CORS-enabled) and updates the “Live now (Open-Meteo)” values and chatbox answers. The US AQI headline is Open-Meteo's provider value; PM2.5 / ozone sub-indices are computed with the same EPA hourly breakpoints used in training.
+2. **Hourly (GitHub Actions):** [`.github/workflows/live-update.yml`](.github/workflows/live-update.yml) runs `scripts/live_update.py` at :17 UTC (also manually via *Run workflow*). The script:
+   - downloads Open-Meteo hourly PM2.5, ozone and `us_aqi` (past 2 days + forecast window) and the Open-Meteo weather forecast (temperature, humidity, wind speed/direction, precipitation) for the 35 stations;
+   - picks the latest complete UTC hour, converts concentrations to the EPA hourly AQI proxy and builds the same features used in training;
+   - runs the committed N-BEATS with-weather models for PM2.5 and ozone, the alert classifier, the 4-level conformal quantiles (2024-calibrated), the 12 auxiliary region ozone XGBoost models and the conditional DDPM (6 samples) for the South Coast heat maps;
+   - writes `docs/data/live.json`, `docs/data/live_heatmaps.json` and `docs/data/live_heatmap_*.png` and commits them; GitHub Pages redeploys automatically.
+3. **Models for live inference** are committed in [`live_models/`](live_models/) (~21 MB): `nbeats_{pm25,ozone}_with_weather.pt` + scaler metadata, `alert_xgb.joblib`, `region/region_ozone_xgb_h*.joblib`, `diffusion_ddpm.pt` + `diffusion_meta.json`, `stations.csv`. The full trained model zoo (`artifacts/models/`, ~0.8 GB) stays git-ignored.
+
+**Live-mode caveats.** Open-Meteo air quality is CAMS-model-based at station coordinates (not the exact EPA monitor record); nearby stations can share the same CAMS grid value. The N-BEATS models were trained on EPA monitor observations + NASA POWER reanalysis, so live forecasts are shifted relative to the training distribution and should be read as model estimates, not official predictions. The historical case-study numbers (evaluation tables) come from the original EPA + NASA POWER dataset.
 
 ## Interactive apps
 
 ### Static dashboard (live on GitHub Pages)
 
-[docs/](docs/) is a self-contained static export served at **https://abdelrhman632.github.io/air-quality-forecasting/** via GitHub Pages (branch `main`, `/docs`). It includes:
-- Leaflet station map coloured by predicted AQI category for a selectable forecast hour; clicking a station switches the panel.
-- Forecast chart (Plotly) with 50/80/90% intervals, PM2.5 / ozone sub-indices and the unhealthy threshold; hourly table.
-- DDPM ozone heat-map overlay (mean or uncertainty) for the South Coast region.
-- Reference answers from the local-LLM assistant (pre-generated) and the full evaluation tables/figures.
+[docs/](docs/) is served at **https://abdelrhman632.github.io/air-quality-forecasting/** via GitHub Pages (branch `main`, `/docs`). Features:
+- **Mode switch:** 🟢 Live forecast (default) vs 🗓️ Historical case study · 10 May 2025.
+- **Leaflet station map** coloured by predicted AQI category for a selectable forecast hour; clicking a station switches the panel. The historical mode label reads “At origin (observed)”; live mode reads “Live now (Open-Meteo)”.
+- **Forecast chart** (Plotly) with 50/80/90% conformal intervals, PM2.5 / ozone sub-indices and the unhealthy threshold; hourly table.
+- **DDPM ozone heat-map overlay** (mean or uncertainty) for the South Coast region, for both live and historical datasets.
+- **Chatbox** (`docs/chat.js`): type any question — no predefined Q&A. See below.
+- **Evaluation tables and figures** from the historical test-year study.
+- **About & limitations**, including why values differ from IQAir / EPA NowCast.
 
-Rebuild it from the artifacts with `python scripts/12_build_static_site.py`.
+Rebuild the static datasets from artifacts with `python scripts/12_build_static_site.py`; refresh the live dataset with `python scripts/live_update.py` (or let the hourly workflow do it).
 
-### Streamlit app (full interactive app, live local LLM chat)
+### Chatbox (static dashboard)
+
+- Type a question; press Enter or click **Send** (or click a suggestion chip).
+- The assistant resolves location aliases (city, site name, station id, extras like “LA”, “Riverside”, “Garland”) or detects out-of-coverage places (“New York”, “Paris”, “Phoenix”) and replies that no forecast is available. If no place is named, it uses the station currently selected on the map.
+- Answers are generated live from the active dataset (live or historical) and the observed values currently shown (including the browser-refreshed Open-Meteo “live now” values), using grounded templates; no network/API key is required for answers.
+- Example questions: “What is the air quality right now in Santa Barbara?”, “When is the best time to go outside in Fresno?”, “Will the air become unhealthy later in Rubidoux?”, “Which pollutant is driving the air quality in Mira Loma?”, “How uncertain is the forecast for Salinas?”, “What is the air quality in New York right now?”.
+
+### Streamlit app (full interactive app, historical case study + local LLM chat)
 
 ```bash
 pip install -r requirements.txt        # lightweight runtime dependencies only
@@ -131,9 +159,9 @@ streamlit run app.py
 
 ![Streamlit app screenshot](artifacts/figures/streamlit_app_screenshot.png)
 
-Tabs: **Forecast map & station** (map + chart + cards + table), **Ask about the forecast** (live local-LLM chat grounded on the selected station's forecast), **Model evaluation**, **About & data**. The app reads only committed artifacts (`artifacts/forecasts.json`, `artifacts/heatmaps.npz`, `artifacts/metrics/`, `artifacts/figures/`), so it starts instantly and does not need training data or fitted models.
+Tabs: **Forecast map & station** (map + chart + cards + table), **Ask about the forecast** (live local-LLM chat grounded on the selected station's forecast), **Model evaluation**, **About & data**. The app reads only committed artifacts (`artifacts/forecasts.json`, `artifacts/heatmaps.npz`, `artifacts/metrics/`, `artifacts/figures/`) and shows the **historical case-study** forecast origin (10 May 2025 08:00 PDT, clearly labelled “At origin (observed)”).
 
-The chat uses a local Ollama server (`http://localhost:11434`, model `qwen3:4b-instruct`; override with `OLLAMA_HOST` / `OLLAMA_MODEL`). If Ollama is not available the chat automatically falls back to deterministic grounded template answers.
+The chat uses a local Ollama server (`http://localhost:11434`, model `qwen3:4b-instruct`; override with `OLLAMA_HOST` / `OLLAMA_MODEL`). If Ollama is not available the chat automatically falls back to the same deterministic grounded templates.
 
 **Deploying the full Streamlit app** (GitHub Pages cannot run Python servers):
 - **Docker** (any container host — Cloud Run, Render, Railway, Fly.io, VPS):
@@ -143,23 +171,20 @@ The chat uses a local Ollama server (`http://localhost:11434`, model `qwen3:4b-i
   ```
 - **Streamlit Community Cloud / Hugging Face Spaces:** point the service at this repository (main file `app.py`); `requirements.txt` contains only the lightweight runtime dependencies. On hosts without a local Ollama server the chat uses the template fallback (or set `OLLAMA_HOST` to a reachable Ollama endpoint).
 
-### Forecast origin of the demo
-
-The demo shows a historical case-study origin: **2025-05-10 08:00 PDT** (`2025-05-10 15:00 UTC`), the morning of a California pollution episode in which the alert classifier flags elevated unhealthy-air risk for the afternoon at 7 of 15 stations (Rubidoux p = 0.96, Mira Loma 0.95, Visalia 0.74, Victorville 0.63, Los Angeles 0.55, Fresno 0.42, Modesto 0.28). It is not a live feed.
-
-## Data
+## Data (historical study)
 
 Sources:
 - **Pollution:** US EPA AirData hourly files (`hourly_88101_*.zip` for PM2.5, `hourly_44201_*.zip` for ozone; 2022–2025) and annual monitor metadata (`annual_conc_by_monitor_*.zip`) — <https://aqs.epa.gov/aqsweb/airdata/download_files.html>.
 - **Weather:** NASA POWER hourly point API (`T2M`, `RH2M`, `WS10M`, `WD10M`, `PRECTOTCORR`), 2022-01-01 → 2026-01-01 UTC — <https://power.larc.nasa.gov/>.
+- **Live mode:** Open-Meteo Air Quality API and Weather Forecast API — <https://open-meteo.com/>.
 
 Preparation (`scripts/01`–`04`):
 - Keep California rows (`State Code = 06`), convert ozone ppm → ppb, clip small negative instrument noise at zero and average multiple POCs per site-hour.
 - **Time-series stations (15):** selected to have ≥ 80% hourly completeness for *both* pollutants over 2022–2025 and cover California's major air basins: Los Angeles, Anaheim, Mira Loma, Rubidoux, Victorville, Thousand Oaks, Santa Barbara, Fresno, Visalia, Sacramento, Stockton, Modesto, Salinas, Santa Cruz, San Diego.
-- **Diffusion region (24 ozone stations):** South Coast Air Basin urban box (lat 33.55–34.45, lon −118.75 to −116.75; Los Angeles, Orange, Riverside and San Bernardino counties) with ≥ 85% ozone completeness. Ozone was chosen because its monitoring network is much denser than PM2.5 in this region.
-- Weather and pollution are aligned by station and UTC hour on the full 35,064-hour grid (4 local Pacific calendar years including the 2024 leap year). The union of both sets is 35 stations; all have NASA POWER hourly weather.
+- **Diffusion region (24 ozone stations):** South Coast Air Basin urban box (lat 33.55–34.45, lon −118.75 to −116.75; Los Angeles, Orange, Riverside and San Bernardino counties) with ≥ 85% ozone completeness.
+- Weather and pollution are aligned by station and UTC hour on the full 35,064-hour grid (4 local Pacific calendar years including the 2024 leap year). The union of both sets is 35 stations.
 
-**AQI target.** Hourly pollutant sub-indices are computed with the official EPA breakpoint tables (2024 PM2.5 revision) applied directly to hourly concentrations — PM2.5 in µg/m³ and ozone in ppb — and overall AQI is the maximum sub-index; the main pollutant is the argmax. *Simplification:* the official daily AQI uses 24-hour PM2.5 and 8-hour ozone averages; the hourly breakpoint application is an "hourly AQI proxy" used throughout this MVP.
+**AQI target.** Hourly pollutant sub-indices are computed with the official EPA breakpoint tables (2024 PM2.5 revision) applied directly to hourly concentrations — PM2.5 in µg/m³ and ozone in ppb — and overall AQI is the maximum sub-index; the main pollutant is the argmax. *Simplification:* the official daily AQI uses 24-hour PM2.5 and 8-hour ozone averages; the hourly breakpoint application is an “hourly AQI proxy” used throughout this MVP (both training and live mode).
 
 **Splits (by local calendar year of the forecast origin):**
 
@@ -169,7 +194,7 @@ Preparation (`scripts/01`–`04`):
 | Calibration | 2024 | conformal residual quantiles & alert threshold tuning only |
 | Test | 2025 | held-out evaluation |
 
-**Future weather caveat.** Models use weather at the target hour `t+h`; for historical data these are NASA POWER reanalysis values, i.e. an *oracle-weather* assumption. In a production system these inputs would be replaced by weather forecasts available at prediction time.
+**Future weather caveat (historical study).** In the 2022–2025 evaluation, weather at the target hour `t+h` comes from NASA POWER reanalysis (an *oracle-weather* assumption). The live workflow instead uses actual Open-Meteo weather forecasts available at prediction time.
 
 ## Models
 
@@ -187,9 +212,9 @@ Features (`aqf/features.py`):
 | LSTM | 1-layer LSTM, hidden 48, station embedding, future-weather MLP, 12 outputs; Adam 1e-3, batch 512, ≤ 12 epochs, early stopping |
 | N-BEATS | Compact generic N-BEATS: 3 blocks, hidden 128, 24-hour AQI backcast, 12-hour forecast, exogenous station/calendar/future-weather covariates |
 
-Tabular models use 12 separate direct models per (model, pollutant, weather) combination — one per horizon; sequence models are single 12-output models. Fitted model binaries (`artifacts/models/`) are git-ignored (~0.8 GB); rerun `scripts/05_train_models.py` to recreate them. The demo apps only need the committed artifacts.
+Tabular models use 12 separate direct models per (model, pollutant, weather) combination — one per horizon; sequence models are single 12-output models.
 
-**Conditional DDPM (`aqf/diffusion.py`).** 32×32 grid, linear-variance DDPM with T = 200 and a 9-channel-conditioned U-Net (base 24 channels, ~496k parameters; sparse station values, availability mask, IDW prior field, 4 IDW weather grids, local hour sin/cos). Targets are hourly ozone-AQI fields (IDW of all reporting stations); diffusion runs on the residual above the IDW prior of the visible stations, and the prior is added back during DDIM sampling (25 steps). Trained 2,000 steps, batch 32 (≈11 min on CPU). During training, each station is randomly hidden from the conditioning with probability 0.25 so the model learns to fill missing stations. Auxiliary XGBoost ozone forecasts for the 24 region stations condition the demo heat maps (the time-series models cover the 15 main stations only).
+**Conditional DDPM (`aqf/diffusion.py`).** 32×32 grid, linear-variance DDPM with T = 200 and a 9-channel-conditioned U-Net (base 24 channels, ~496k parameters; sparse station values, availability mask, IDW prior field, 4 IDW weather grids, local hour sin/cos). Targets are hourly ozone-AQI fields (IDW of all reporting stations); diffusion runs on the residual above the IDW prior of the visible stations, and the prior is added back during DDIM sampling (25 steps). Trained 2,000 steps, batch 32 (≈11 min on CPU). During training, each station is randomly hidden from the conditioning with probability 0.25 so the model learns to fill missing stations. Auxiliary XGBoost ozone forecasts for the 24 region stations condition the heat maps (the time-series models cover the 15 main stations only).
 
 ## Evaluation
 
@@ -204,13 +229,21 @@ Tabular models use 12 separate direct models per (model, pollutant, weather) com
 
 ```
 air-quality-forecasting/
-├── app.py                        Streamlit app (map, chart, chat, evaluation)
+├── app.py                        Streamlit app (historical case study; map, chart, chat, evaluation)
 ├── Dockerfile                    container image for the Streamlit app
 ├── requirements.txt              lightweight runtime dependencies (app / Docker / Streamlit Cloud)
 ├── requirements-full.txt         full pipeline dependencies (data prep, training, analysis)
+├── requirements-live.txt         dependencies of the hourly live-update workflow
+├── .github/workflows/
+│   └── live-update.yml           hourly GitHub Action: Open-Meteo -> live models -> docs/data/live*
+├── live_models/                  compact models used by the live workflow (~21 MB, committed)
+│   ├── nbeats_{pm25,ozone}_with_weather.pt + sequence_meta_*_with_weather.json
+│   ├── alert_xgb.joblib, diffusion_ddpm.pt, diffusion_meta.json, stations.csv
+│   └── region/region_ozone_xgb_h1..12.joblib
 ├── docs/                         static dashboard deployed on GitHub Pages
-│   ├── index.html, style.css, app.js
-│   ├── data/                     forecasts, heat-map layers, evaluation tables, QA examples
+│   ├── index.html, style.css, app.js, chat.js
+│   ├── data/                     forecasts.json, heatmaps.json, live.json, live_heatmaps.json,
+│   │                             heat-map PNG layers, evaluation.json
 │   └── figures/
 ├── aqf/
 │   ├── config.py                 paths, years, stations, demo origin, diffusion settings
@@ -231,10 +264,11 @@ air-quality-forecasting/
 │   ├── 06_train_alert.py         train/evaluate unhealthy-air alert classifier
 │   ├── 07_explain_shap.py        TreeSHAP explanations & summary plots
 │   ├── 08_train_diffusion.py     train conditional DDPM and evaluate held-out stations
-│   ├── 09_build_forecasts.py     demo forecasts, intervals, alert probs, heat maps
+│   ├── 09_build_forecasts.py     historical case-study forecasts, intervals, alert probs, heat maps
 │   ├── 10_eval_nlp.py            NLP test-set evaluation (LLM and template modes)
 │   ├── 11_make_figures.py        static README figures
-│   └── 12_build_static_site.py   export artifacts into the static GitHub Pages dashboard
+│   ├── 12_build_static_site.py   export artifacts into the static GitHub Pages dashboard
+│   └── live_update.py            live dataset builder used locally and by the hourly GitHub Action
 ├── artifacts/                    committed results: forecasts.json, heatmaps.npz, metrics/, figures/
 ├── tests/test_core.py            offline unit tests (AQI breakpoints, NLP rules)
 ├── data/                         raw + processed data (git-ignored, rebuilt by scripts 01–04)
@@ -263,23 +297,28 @@ python -m unittest tests.test_core -v
 streamlit run app.py
 ```
 
+Live mode:
+- Locally: `python scripts/live_update.py` (needs the packages in `requirements-live.txt` plus CPU PyTorch) regenerates `docs/data/live*`.
+- On GitHub: the workflow in `.github/workflows/live-update.yml` runs hourly at :17 UTC and on manual dispatch, committing the refreshed live files (repository Actions workflow permissions were set to “Read and write” for this).
+
 Notes:
-- `scripts/10_eval_nlp.py` and `12_build_static_site.py` use the local Ollama server with `qwen3:4b-instruct` for the LLM mode; without Ollama they still run and use the template fallback. Set `OLLAMA_MODEL` / `OLLAMA_HOST` environment variables to use a different model or host.
-- Raw data (~530 MB zips + processed parquet files) and fitted model binaries are excluded from git by `.gitignore`; the committed `artifacts/` contain the forecasts, heat maps, metrics and figures used by the apps.
+- `scripts/10_eval_nlp.py` uses the local Ollama server with `qwen3:4b-instruct` for the LLM mode; without Ollama it still runs and evaluates the template fallback. Set `OLLAMA_MODEL` / `OLLAMA_HOST` environment variables to use a different model or host.
+- Raw data (~530 MB zips + processed parquet files) and full model binaries are excluded from git by `.gitignore`; the committed `artifacts/` and `live_models/` contain what the apps and the live workflow need.
 
 ## Limitations & notes
 
-- **Hourly AQI proxy** — official AQI averaging windows (24 h PM2.5, 8 h ozone) are not applied; breakpoints are applied to hourly values.
-- **Oracle weather** — future-hour weather features come from NASA POWER reanalysis for both training and evaluation; real deployments need forecast weather at prediction time.
-- **Demo origin** — forecasts shown in the apps start at a historical case-study hour (2025-05-10 08:00 PDT); this is a replay, not a live feed.
-- **Extreme episodes** — AQI regressors smooth extremes (e.g., holiday fireworks or wildfire smoke spikes are under-predicted); the separate alert classifier can flag elevated unhealthy-air probability even when the smoothed AQI forecast peaks below 100.
-- **Coverage** — only 15 California stations with ≥ 80% completeness for both pollutants were modelled; other locations return "unavailable".
-- **Diffusion heat map** — coarse 32×32 grid over the South Coast ozone network, trained on IDW-derived fields, evaluated at four held-out stations; an MVP spatial model, not an operational dispersion model. The demo heat maps are conditioned on auxiliary XGBoost ozone forecasts for the 24 region stations.
-- **Local LLM** — `qwen3:4b-instruct` runs on localhost through Ollama; answers are grounded on the retrieved forecast JSON, and deterministic templates answer when Ollama is unavailable. On cloud hosts without Ollama the chat uses the template fallback.
+- **Hourly AQI proxy** — official AQI averaging windows (24 h PM2.5, 8 h ozone) are not applied; breakpoints are applied to hourly values. This, plus provider differences, is why dashboard values differ from IQAir or EPA NowCast/AirNow values.
+- **Live mode sources** — “live now” comes from Open-Meteo's CAMS-based Air Quality API (not IQAir and not a specific EPA monitor), refreshed client-side on page load, with a snapshot at each hourly update. Live forecasts use Open-Meteo hourly PM2.5/ozone + Open-Meteo weather forecasts, whereas the models were trained on EPA monitors + NASA POWER reanalysis; live forecasts are therefore approximate and can differ from both the historical evaluation and from other providers' forecasts (including IQAir's).
+- **Historical case study** — the historical mode and the evaluation numbers come from the 10 May 2025 08:00 PDT case study (EPA observations) and the 2022–2025 study period; they are clearly labelled as a replay, not today's conditions.
+- **Oracle weather (historical study)** — future-hour weather features in the 2022–2025 evaluation come from NASA POWER reanalysis; the live workflow uses actual forecast weather.
+- **Extreme episodes** — AQI regressors smooth extremes; the separate alert classifier can flag elevated unhealthy-air probability even when the smoothed AQI forecast peaks below 100.
+- **Coverage** — only 15 California stations with ≥ 80% completeness for both pollutants were modelled; other locations return “unavailable”.
+- **Diffusion heat map** — coarse 32×32 grid over the South Coast ozone network, trained on IDW-derived fields, evaluated at four held-out stations; an MVP spatial model, not an operational dispersion model. Live heat maps are conditioned on auxiliary XGBoost ozone forecasts from Open-Meteo inputs.
+- **Chatbox / LLM** — the static chatbox is deterministic and grounded on the retrieved forecast values (English); the Streamlit app's local Ollama model (`qwen3:4b-instruct`) adds free-form phrasing with the same grounding and a deterministic fallback.
 
 ## Team
 
 - Youssef Hany (221005893)
 - Abdelrhman Yasser (221004349)
 
-Data sources: [US EPA AirData](https://www.epa.gov/aqs) · [NASA POWER](https://power.larc.nasa.gov/). Code released under the [MIT License](LICENSE).
+Data sources: [US EPA AirData](https://www.epa.gov/aqs) · [NASA POWER](https://power.larc.nasa.gov/) · [Open-Meteo](https://open-meteo.com/) (live mode). Code released under the [MIT License](LICENSE).
