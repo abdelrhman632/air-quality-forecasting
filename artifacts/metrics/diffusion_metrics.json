@@ -1,0 +1,105 @@
+{
+  "region": "South Coast Air Basin (Los Angeles / Orange / Riverside / San Bernardino urban box)",
+  "pollutant": "ozone AQI",
+  "grid": 32,
+  "bbox": {
+    "lat_min": 33.55,
+    "lat_max": 34.45,
+    "lon_min": -118.75,
+    "lon_max": -116.75
+  },
+  "stations_in_region": 24,
+  "heldout_stations": [
+    {
+      "station_id": "06-037-0113",
+      "site_name": "West Los Angeles",
+      "city": "West Los Angeles",
+      "ddpm": {
+        "mae": 7.906,
+        "rmse": 11.684,
+        "bias": 0.834,
+        "n": 160
+      },
+      "idw": {
+        "mae": 8.219,
+        "rmse": 12.9,
+        "bias": 2.841,
+        "n": 160
+      },
+      "mean_sample_std": 4.261
+    },
+    {
+      "station_id": "06-037-2005",
+      "site_name": "Pasadena",
+      "city": "Pasadena",
+      "ddpm": {
+        "mae": 6.347,
+        "rmse": 9.23,
+        "bias": -1.235,
+        "n": 160
+      },
+      "idw": {
+        "mae": 5.918,
+        "rmse": 9.016,
+        "bias": -1.127,
+        "n": 160
+      },
+      "mean_sample_std": 4.289
+    },
+    {
+      "station_id": "06-071-2002",
+      "site_name": "Fontana",
+      "city": "Fontana",
+      "ddpm": {
+        "mae": 9.02,
+        "rmse": 13.507,
+        "bias": -2.26,
+        "n": 160
+      },
+      "idw": {
+        "mae": 9.398,
+        "rmse": 13.26,
+        "bias": 0.162,
+        "n": 160
+      },
+      "mean_sample_std": 4.383
+    },
+    {
+      "station_id": "06-065-0016",
+      "site_name": "Temecula",
+      "city": "Temecula",
+      "ddpm": {
+        "mae": 11.5,
+        "rmse": 16.828,
+        "bias": 3.331,
+        "n": 160
+      },
+      "idw": {
+        "mae": 12.711,
+        "rmse": 19.94,
+        "bias": 5.069,
+        "n": 160
+      },
+      "mean_sample_std": 5.504
+    }
+  ],
+  "overall": {
+    "n_hours": 160,
+    "n_samples": 4,
+    "n_observations": 640,
+    "ddpm": {
+      "mae": 8.693,
+      "rmse": 13.108,
+      "bias": 0.168,
+      "n": 640
+    },
+    "idw": {
+      "mae": 9.062,
+      "rmse": 14.328,
+      "bias": 1.736,
+      "n": 640
+    },
+    "mean_sample_std": 4.609,
+    "ddpm_sample_std_vs_abs_error_corr": 0.298
+  }
+}

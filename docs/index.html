@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>12-Hour+ Air Quality Forecasting — California</title>
+  <meta name="description" content="Interactive 12-hour air quality forecast dashboard for California: seven ML models, conformal intervals, unhealthy-air alerts, conditional DDPM ozone heat maps and a local-LLM Q&A assistant." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%A4%EF%B8%8F%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <span class="eyebrow">Predictive Analytics · California case study · 2022–2025 hourly data</span>
+      <h1>🌤️ 12-Hour+ Air Quality Forecasting</h1>
+      <p class="lede">Hourly AQI forecasts for 15 California stations, calibrated prediction intervals, unhealthy-air alerts, a conditional-DDPM ozone heat map and a local-LLM question answering assistant.</p>
+      <div class="hero-meta">
+        <span id="heroOrigin">Forecast origin …</span>
+        <span id="heroModel">Selected model …</span>
+        <span id="heroAlert">Alert threshold …</span>
+      </div>
+      <p class="hero-links">
+        <a href="https://github.com/abdelrhman632/air-quality-forecasting" target="_blank" rel="noopener">GitHub repository ↗</a>
+        <a href="#demo">Interactive demo</a>
+        <a href="#chat">Q&amp;A examples</a>
+        <a href="#evaluation">Evaluation</a>
+        <a href="#about">About &amp; limitations</a>
+      </p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- ============================ DEMO ============================ -->
+    <section id="demo" class="section">
+      <div class="controls card">
+        <div class="control">
+          <label for="stationSelect">Monitoring station</label>
+          <select id="stationSelect"></select>
+        </div>
+        <div class="control">
+          <label for="hourSlider">Forecast hour: <strong id="hourLabel">+1h</strong></label>
+          <input type="range" id="hourSlider" min="1" max="12" value="1" step="1" />
+        </div>
+        <div class="control">
+          <label for="overlaySelect">Heat-map overlay (South Coast ozone)</label>
+          <select id="overlaySelect">
+            <option value="mean">Mean ozone AQI (DDPM)</option>
+            <option value="std">Uncertainty (DDPM std)</option>
+            <option value="off">Off</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="dashboard">
+        <div class="map-col card">
+          <div id="map"></div>
+          <div class="legend" id="legend"></div>
+          <p class="hint" id="mapHint"></p>
+        </div>
+        <div class="panel-col">
+          <div class="card station-head">
+            <div>
+              <h2 id="stationTitle">Loading…</h2>
+              <p id="stationSub" class="muted"></p>
+            </div>
+            <div class="obs" id="obsBox"></div>
+          </div>
+          <div class="metric-grid" id="metricGrid"></div>
+          <div id="alertBanner" class="banner"></div>
+          <div class="card chart-card">
+            <div id="forecastChart" class="chart"></div>
+            <p class="caption">Shaded bands: 50% / 80% / 90% conformal prediction intervals. Dots show hourly values coloured by AQI category.</p>
+          </div>
+          <div class="card table-card">
+            <div id="hourTable"></div>
+          </div>
+        </div>
+      </div>
+      <p class="note">The forecast origin is a historical case-study hour (2025-05-10 08:00 PDT, the morning of a California pollution episode), not a live feed. Click a station on the map or use the selector. The chart shows the predicted overall AQI with 50/80/90% conformal intervals and the PM2.5 / ozone sub-indices. The heat map shows conditional-DDPM ozone fields for the 24-station South Coast network (mean of 6 samples, or their standard deviation).</p>
+    </section>
+
+    <!-- ============================ QA / NLP ============================ -->
+    <section id="chat" class="section">
+      <h2>💬 Ask about the forecast</h2>
+      <p class="section-lede">
+        Example answers from the project's NLP assistant, generated with the local <code>qwen3:4b-instruct</code> model through Ollama and grounded on the forecast JSON (no external API). Click a question to reveal its answer. The full Streamlit app (<code>app.py</code>) provides live chat with the same assistant plus a deterministic template fallback.
+      </p>
+      <div id="qaList" class="qa-list"></div>
+      <p class="note" id="nlpSummary"></p>
+    </section>
+
+    <!-- ============================ EVALUATION ============================ -->
+    <section id="evaluation" class="section">
+      <h2>📊 Model evaluation</h2>
+      <p class="section-lede">Train = forecast origins in 2022–2023 · calibration = 2024 (conformal intervals &amp; alert threshold only) · test = 2025 (held-out). All errors are in AQI points. Learned models are trained with and without weather features.</p>
+
+      <div class="card">
+        <h3>Model comparison on the 2025 test year</h3>
+        <div id="modelTable" class="table-wrap"></div>
+        <p class="note">Mean over forecast horizons 1–12. Baselines (persistence, historical average) do not use weather. The selected approach is the learned model + weather setting with the best average rank across both pollutants.</p>
+      </div>
+      <div class="card">
+        <img src="figures/model_comparison.png" alt="Mean test MAE by model for PM2.5 and ozone" class="figure" />
+        <p class="caption">Mean test MAE over horizons 1–12 (blue = learned with weather, grey = baselines).</p>
+      </div>
+      <div class="card">
+        <img src="figures/forecast_example.png" alt="Example 12-hour forecasts with prediction intervals" class="figure" />
+        <p class="caption">Example 12-hour forecasts with 50/80/90% conformal intervals, pollutant sub-indices and the unhealthy threshold.</p>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <h3>Overall-AQI prediction intervals</h3>
+          <p class="small" id="coverageSummary"></p>
+          <div id="overallCoverageTable" class="table-wrap"></div>
+          <p class="note">Split-conformal intervals: residual quantiles are computed on 2024 and applied unchanged to 2025. Cells are empirical 2025 coverage; nominal levels are 50% / 80% / 90%.</p>
+        </div>
+        <div class="card">
+          <h3>Unhealthy-air alert classifier (AQI &gt; 100)</h3>
+          <div id="alertMetrics" class="table-wrap"></div>
+          <p class="note">A pooled XGBoost classifier estimates P(overall AQI &gt; 100 at hour t+h) from PM2.5 and ozone history, calendar terms, station, weather at the target hour and horizon. Probability threshold tuned on 2024 to maximise F1 and applied unchanged to 2025.</p>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <h3>Conditional DDPM spatial heat map</h3>
+          <div id="diffusionMetrics" class="table-wrap"></div>
+          <p class="note" id="diffusionNote"></p>
+        </div>
+        <div class="card">
+          <h3>Feature importance (TreeSHAP, XGBoost with weather)</h3>
+          <img src="figures/shap_summary_pm25.png" alt="SHAP summary for PM2.5 AQI forecast at horizon +6h" class="figure" />
+          <img src="figures/shap_summary_ozone.png" alt="SHAP summary for ozone AQI forecast at horizon +6h" class="figure" />
+        </div>
+      </div>
+
+      <div class="card">
+        <img src="figures/diffusion_example.png" alt="Conditional DDPM ozone field example with held-out stations" class="figure" />
+        <p class="caption">Conditional DDPM on the 32×32 South Coast grid at a held-out test hour: reference IDW field (all stations), DDPM mean of 8 samples conditioned without the 4 held-out stations (triangles), DDPM spatial uncertainty (std across samples) and the IDW baseline from the remaining stations.</p>
+      </div>
+      <div class="card">
+        <img src="figures/heatmap_forecast_example.png" alt="DDPM forecast ozone heat maps at the demo forecast origin" class="figure" />
+        <p class="caption">DDPM ozone heat maps for the demo forecast origin at +3h, +6h and +9h (mean of 6 samples) and their uncertainty at +6h. The heat maps are conditioned on auxiliary XGBoost ozone forecasts at the 24 South Coast stations, weather fields and an availability mask.</p>
+      </div>
+    </section>
+
+    <!-- ============================ ABOUT ============================ -->
+    <section id="about" class="section">
+      <h2>ℹ️ About, data &amp; limitations</h2>
+      <div class="two-col">
+        <div class="card">
+          <h3>What is in the project</h3>
+          <ul class="clean">
+            <li><b>Data:</b> 4 full years (2022–2025) of hourly US EPA AirData observations (PM2.5 &amp; ozone) + NASA POWER hourly weather for 15 California stations with ≥ 80% completeness for both pollutants; a 24-station South Coast ozone network for the spatial model.</li>
+            <li><b>Seven forecasting approaches:</b> persistence, historical average, linear regression, random forest, XGBoost, LSTM and N-BEATS — learned models trained with and without weather features.</li>
+            <li><b>Uncertainty:</b> split-conformal prediction intervals (50% / 80% / 90%) calibrated on 2024 and evaluated on 2025.</li>
+            <li><b>Alerts:</b> separate XGBoost classifier for P(overall AQI &gt; 100 at hour t+h), threshold tuned on 2024.</li>
+            <li><b>Explainability:</b> exact TreeSHAP attributions for weather-enabled XGBoost models.</li>
+            <li><b>Heat map:</b> conditional DDPM (small U-Net on a 32×32 grid) generating South Coast ozone fields; multiple samples give spatial uncertainty.</li>
+            <li><b>NLP assistant:</b> local Ollama <code>qwen3:4b-instruct</code> extracts intent/location and writes short answers grounded on the forecast JSON, with deterministic fallbacks.</li>
+            <li><b>Interactive app:</b> Streamlit demo (<code>app.py</code>) with clickable map, chart, chat and evaluation dashboard; Dockerfile included for deployment.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Documented simplifications</h3>
+          <ul class="clean">
+            <li><b>Hourly AQI proxy:</b> official AQI averaging windows (24h PM2.5, 8h ozone) are not applied; the official EPA breakpoint tables (2024 PM2.5 revision) are applied directly to hourly concentrations.</li>
+            <li><b>Oracle weather:</b> future-hour weather features come from NASA POWER reanalysis for training and evaluation; a production system would use forecast weather available at prediction time.</li>
+            <li><b>Historical demo origin:</b> forecasts start at a historical case-study hour (2025-05-10 08:00 PDT) — this is a replay, not a live feed.</li>
+            <li><b>Coverage:</b> only 15 California stations with ≥ 80% completeness for both pollutants were modelled; other places return “unavailable”.</li>
+            <li><b>Diffusion:</b> a coarse 32×32 grid, residual DDPM refinement on top of an IDW prior, evaluated at four held-out stations; an MVP spatial model, not an operational dispersion model.</li>
+            <li><b>Regression smoothing:</b> the AQI regressors smooth extreme episodes; the alert classifier is a separate model and can flag elevated unhealthy-air probability even when the smoothed AQI forecast peaks below 100.</li>
+            <li><b>Static page:</b> this GitHub Pages site is a static export of the dashboard. The full Streamlit app (with live local-LLM chat) runs from the repository via <code>streamlit run app.py</code> or the included Dockerfile.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>12-Hour+ Air Quality Forecasting · Youssef Hany &amp; Abdelrhman Yasser · Data: <a href="https://www.epa.gov/aqs" target="_blank" rel="noopener">US EPA AirData</a> &amp; <a href="https://power.larc.nasa.gov/" target="_blank" rel="noopener">NASA POWER</a> · Code on <a href="https://github.com/abdelrhman632/air-quality-forecasting" target="_blank" rel="noopener">GitHub</a></p>
+    </div>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+.env
+
+# Large / reproducible data and model binaries (recreated by the pipeline scripts)
+data/
+!docs/data/
+!docs/data/**
+artifacts/models/
+artifacts/*log*.txt
+*.part
+
+.streamlit/

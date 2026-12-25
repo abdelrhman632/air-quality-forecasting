@@ -1,0 +1,13 @@
+.git
+.venv
+venv
+__pycache__
+*.pyc
+data/
+artifacts/models/
+artifacts/train_log.txt
+artifacts/*_log.txt
+*.part
+tests/
+scripts/
+notebooks/

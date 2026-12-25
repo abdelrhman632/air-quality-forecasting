@@ -1,0 +1,441 @@
+/* Static interactive dashboard for the 12-Hour+ Air Quality Forecasting project.
+   Reads the exported artifacts in ./data and ./figures (built by scripts/12_build_static_site.py). */
+
+const CAT_COLORS = {
+  "Good": "#1f9d55",
+  "Moderate": "#c99700",
+  "Unhealthy for Sensitive Groups": "#e67300",
+  "Unhealthy": "#d62728",
+  "Very Unhealthy": "#8e44ad",
+  "Hazardous": "#7f1d1d",
+  "Unknown": "#9aa0a6"
+};
+const CATEGORY_ORDER = ["Good", "Moderate", "Unhealthy for Sensitive Groups", "Unhealthy", "Very Unhealthy", "Hazardous"];
+const MODEL_NAMES = {
+  nbeats: "N-BEATS",
+  xgboost: "XGBoost",
+  random_forest: "Random forest",
+  linear_regression: "Linear regression",
+  lstm: "LSTM",
+  persistence: "Persistence",
+  historical_average: "Historical average"
+};
+const modelName = (m) => MODEL_NAMES[m] || m;
+
+const state = {
+  forecasts: null, hm: null, evalData: null, qa: null,
+  stationIdx: 0, hourIdx: 0, overlay: "mean",
+  map: null, stationLayer: null, overlayLayers: []
+};
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const num = (v, d = 0) => (v === null || v === undefined || Number.isNaN(Number(v))) ? "n/a" : Number(v).toFixed(d);
+
+async function getJSON(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+  return r.json();
+}
+
+document.addEventListener("DOMContentLoaded", init);
+
+async function init() {
+  try {
+    const [forecasts, hm, evalData, qa] = await Promise.all([
+      getJSON("data/forecasts.json"),
+      getJSON("data/heatmaps.json"),
+      getJSON("data/evaluation.json"),
+      getJSON("data/qa_examples.json")
+    ]);
+    state.forecasts = forecasts;
+    state.hm = hm;
+    state.evalData = evalData;
+    state.qa = qa;
+
+    initHeader();
+    initStationSelect();
+    initLegend();
+    initMap();
+    bindControls();
+    renderEvaluation();
+    renderQA();
+    updateAll();
+  } catch (err) {
+    console.error(err);
+    $("stationTitle").textContent = "Could not load the forecast data — " + err.message;
+  }
+}
+
+/* ------------------------------------------------------------------ header */
+function initHeader() {
+  const fc = state.forecasts;
+  const local = fc.origin_local.slice(0, 16).replace("T", " ");
+  $("heroOrigin").textContent = `Forecast origin: ${local} Pacific (historical case study)`;
+  $("heroModel").textContent = `Selected model: ${modelName(fc.selected_model.model)} (${fc.selected_model.weather.replace("_", " ")})`;
+  $("heroAlert").textContent = `Alert threshold: P(AQI > 100) ≥ ${fc.alert.threshold}`;
+}
+
+function initStationSelect() {
+  const sel = $("stationSelect");
+  sel.innerHTML = "";
+  state.forecasts.stations.forEach((s, i) => {
+    const opt = document.createElement("option");
+    opt.value = String(i);
+    opt.textContent = `${s.city} — ${s.site_name}`;
+    sel.appendChild(opt);
+  });
+}
+
+function initLegend() {
+  const dots = CATEGORY_ORDER.map(
+    (c) => `<span><span class="dot" style="background:${CAT_COLORS[c]}"></span>${c}</span>`
+  ).join("");
+  $("legend").innerHTML = dots + `<span><span class="tri"></span>South Coast ozone stations (heat-map conditioning)</span>`;
+}
+
+/* --------------------------------------------------------------------- map */
+function initMap() {
+  state.map = L.map("map", { scrollWheelZoom: true }).setView([36.1, -119.5], 6);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  }).addTo(state.map);
+}
+
+function bindControls() {
+  $("stationSelect").addEventListener("change", (e) => {
+    state.stationIdx = Number(e.target.value);
+    updateAll();
+  });
+  $("hourSlider").addEventListener("input", (e) => {
+    state.hourIdx = Number(e.target.value) - 1;
+    updateAll();
+  });
+  $("overlaySelect").addEventListener("change", (e) => {
+    state.overlay = e.target.value;
+    updateAll();
+  });
+}
+
+function selectStation(i) {
+  if (i === state.stationIdx) return;
+  state.stationIdx = i;
+  $("stationSelect").value = String(i);
+  updateAll();
+}
+
+function renderMarkers() {
+  if (state.stationLayer) state.stationLayer.remove();
+  state.stationLayer = L.layerGroup().addTo(state.map);
+  const h = state.hourIdx;
+  state.forecasts.stations.forEach((s, i) => {
+    const aqi = s.forecast.aqi[h];
+    const cat = s.forecast.aqi_category[h];
+    const color = CAT_COLORS[cat] || "#888888";
+    const selected = i === state.stationIdx;
+    const marker = L.circleMarker([s.lat, s.lon], {
+      radius: selected ? 11 : 7,
+      color: selected ? "#111111" : "#ffffff",
+      weight: selected ? 3 : 1.5,
+      fillColor: color,
+      fillOpacity: 0.92,
+      zIndexOffset: selected ? 1000 : 0
+    }).addTo(state.stationLayer);
+    marker.bindTooltip(`${s.city}: AQI ${num(aqi)} (${cat})`, { direction: "top" });
+    marker.bindPopup(
+      `<b>${esc(s.site_name)}</b><br>${esc(s.city)}, ${esc(s.county)} County<br>` +
+      `+${h + 1}h (${state.forecasts.hour_labels[h]}): <b>AQI ${num(aqi)}</b> — ${cat}<br>` +
+      `PM2.5 AQI ${num(s.forecast.pm25_aqi[h])} · Ozone AQI ${num(s.forecast.ozone_aqi[h])}<br>` +
+      `Alert probability ${num(s.forecast.alert_probability[h] * 100)}%`
+    );
+    marker.on("click", () => selectStation(i));
+  });
+}
+
+function renderOverlay() {
+  state.overlayLayers.forEach((l) => state.map.removeLayer(l));
+  state.overlayLayers = [];
+  const hm = state.hm;
+  const mode = state.overlay;
+  const h = state.hourIdx;
+  const hint = $("mapHint");
+  if (!hm || mode === "off") {
+    hint.textContent = "Heat-map overlay is off. Stations are coloured by predicted AQI category at the selected forecast hour.";
+    return;
+  }
+  const b = hm.bbox; // [lat_min, lat_max, lon_min, lon_max]
+  const layer = L.imageOverlay(
+    `data/heatmap_${mode}_h${String(h + 1).padStart(2, "0")}.png`,
+    [[b[0], b[2]], [b[1], b[3]]],
+    { opacity: 0.85, interactive: false }
+  ).addTo(state.map);
+  state.overlayLayers.push(layer);
+  const rect = L.rectangle([[b[0], b[2]], [b[1], b[3]]], { color: "#333333", weight: 1, dashArray: "4 4", fill: false }).addTo(state.map);
+  state.overlayLayers.push(rect);
+  hm.station_lat.forEach((lat, j) => {
+    const m = L.circleMarker([lat, hm.station_lon[j]], {
+      radius: 3.2, color: "#222222", weight: 0.6, fillColor: "#7b2cbf", fillOpacity: 0.9
+    }).bindTooltip(`${hm.station_names[j]}: ozone forecast ${num(hm.station_forecasts[j][h])} AQI`, { direction: "top" });
+    m.addTo(state.map);
+    state.overlayLayers.push(m);
+  });
+  hint.textContent = mode === "mean"
+    ? `Heat map: DDPM mean ozone AQI for +${h + 1}h (${state.forecasts.hour_labels[h]}) over the South Coast ozone network (24 stations, purple dots).`
+    : `Heat map: DDPM spatial uncertainty (std across 6 generated fields) for +${h + 1}h (${state.forecasts.hour_labels[h]}).`;
+}
+
+/* ------------------------------------------------------------- station UI */
+function updateAll() {
+  const fc = state.forecasts;
+  const h = state.hourIdx;
+  const st = fc.stations[state.stationIdx];
+  $("hourLabel").textContent = `+${h + 1}h · ${fc.hour_labels[h]}`;
+  $("hourSlider").value = String(h + 1);
+  renderMarkers();
+  renderOverlay();
+  renderStationHeader(st);
+  renderMetrics(st, h);
+  renderBanner(st);
+  renderChart(st);
+  renderTable(st, h);
+}
+
+function renderStationHeader(st) {
+  const obs = st.observed;
+  const local = state.forecasts.origin_local.slice(0, 16).replace("T", " ");
+  $("stationTitle").textContent = `${st.city} — ${st.site_name}`;
+  $("stationSub").textContent = `${st.county} County, California · station ${st.station_id} · forecast origin ${local} Pacific`;
+  if (obs.aqi == null) {
+    $("obsBox").innerHTML = `<div class="big">n/a</div><div class="muted">no current observation</div>`;
+    return;
+  }
+  const main = obs.main_pollutant === "pm25" ? "PM2.5" : "ozone";
+  $("obsBox").innerHTML =
+    `<div class="big">${num(obs.aqi)}</div>` +
+    `<span class="pill" style="background:${CAT_COLORS[obs.category] || "#888"}">${esc(obs.category)}</span>` +
+    `<div class="muted">observed now · main: ${main}</div>`;
+}
+
+function renderMetrics(st, h) {
+  const f = st.forecast;
+  const cw = f.cleanest_window;
+  const cards = [
+    ["Now (observed)", st.observed.aqi == null ? "n/a" : num(st.observed.aqi), st.observed.category || ""],
+    [`+${h + 1}h forecast (${state.forecasts.hour_labels[h]})`, num(f.aqi[h]), f.aqi_category[h]],
+    ["Peak in next 12h", num(f.peak.aqi), `${f.peak.hour_label} · ${f.peak.category}`],
+    ["Cleanest 3-hour window", `${cw.start_label}–${cw.end_label}`, `avg AQI ${num(cw.mean_aqi)} · ${cw.category}`],
+    ["Unhealthy-air alert", f.alert_any ? "Possible" : "None expected", `max prob ${num(f.alert_max_prob * 100)}%`]
+  ];
+  $("metricGrid").innerHTML = cards.map(
+    ([label, value, sub]) =>
+      `<div class="metric"><div class="label" title="${esc(label)}">${esc(label)}</div><div class="value">${esc(value)}</div><div class="sub">${esc(sub)}</div></div>`
+  ).join("");
+}
+
+function renderBanner(st) {
+  const f = st.forecast;
+  const el = $("alertBanner");
+  if (f.alert_any) {
+    el.className = "banner warn";
+    el.innerHTML =
+      `⚠️ <b>Unhealthy-air alert possible</b> around ${esc(f.alert_hours.join(", "))} ` +
+      `(alert probability up to <b>${num(f.alert_max_prob * 100)}%</b>). ` +
+      `Peak predicted AQI: <b>${num(f.peak.aqi)}</b> (${esc(f.peak.category)}) around ${esc(f.peak.hour_label)}. ` +
+      `<span class="muted">Alert probability comes from the separate alert classifier; regression forecasts smooth extremes.</span>`;
+  } else {
+    el.className = "banner ok";
+    el.innerHTML =
+      `✅ No unhealthy air (AQI &gt; 100) is expected in the next 12 hours. ` +
+      `Peak predicted AQI: <b>${num(f.peak.aqi)}</b> (${esc(f.peak.category)}) around ${esc(f.peak.hour_label)}.`;
+  }
+}
+
+function renderChart(st) {
+  const fc = state.forecasts;
+  const f = st.forecast;
+  const labels = fc.hour_labels;
+  const x = ["Now", ...labels];
+  const traces = [];
+  const bands = [
+    ["0.9", "90% interval", "rgba(54,95,145,0.16)"],
+    ["0.8", "80% interval", "rgba(54,95,145,0.24)"],
+    ["0.5", "50% interval", "rgba(54,95,145,0.34)"]
+  ];
+  bands.forEach(([lv, name, color]) => {
+    const q = f.intervals[lv];
+    traces.push({ x, y: [null, ...q.low], mode: "lines", line: { width: 0 }, hoverinfo: "skip", showlegend: false });
+    traces.push({ x, y: [null, ...q.high], mode: "lines", line: { width: 0 }, fill: "tonexty", fillcolor: color, name, hoverinfo: "skip", showlegend: false });
+  });
+  traces.push({ x, y: [null, ...f.pm25_aqi], mode: "lines", name: "PM2.5 AQI", line: { color: "#8c564b", width: 1.4, dash: "dot" } });
+  traces.push({ x, y: [null, ...f.ozone_aqi], mode: "lines", name: "Ozone AQI", line: { color: "#9467bd", width: 1.4, dash: "dot" } });
+  traces.push({ x, y: [null, ...f.aqi], mode: "lines", name: "Overall AQI (forecast)", line: { color: "#12355b", width: 2.6 } });
+  traces.push({
+    x: labels, y: f.aqi, mode: "markers", name: "AQI category",
+    marker: { size: 9, color: f.aqi_category.map((c) => CAT_COLORS[c] || "#888"), line: { color: "#222", width: 0.8 } },
+    customdata: f.aqi_category,
+    hovertemplate: "%{x}: AQI %{y:.0f}<br>%{customdata}<extra></extra>"
+  });
+  if (st.observed.aqi != null) {
+    traces.push({
+      x: ["Now"], y: [st.observed.aqi], mode: "markers", name: "Now (observed)",
+      marker: { size: 11, color: CAT_COLORS[st.observed.category] || "#888", symbol: "diamond", line: { color: "#111", width: 1.2 } },
+      hovertemplate: "Now: AQI %{y:.0f}<extra></extra>"
+    });
+  }
+  const layout = {
+    margin: { l: 48, r: 14, t: 62, b: 42 },
+    xaxis: { title: { text: "Forecast hour (local Pacific time)", font: { size: 12 } } },
+    yaxis: { title: { text: "AQI", font: { size: 12 } }, rangemode: "tozero" },
+    legend: { orientation: "h", y: 1.16, x: 0, font: { size: 10.5 } },
+    hovermode: "x unified",
+    shapes: [{ type: "line", x0: 0, x1: 1, xref: "paper", y0: 100, y1: 100, line: { color: "#d62728", width: 1.2, dash: "dash" } }],
+    annotations: [{ x: 0.995, xref: "paper", y: 100, yref: "y", text: "Unhealthy for sensitive groups (100)", showarrow: false, yshift: -9, xanchor: "right", yanchor: "top", font: { size: 10.5, color: "#d62728" } }],
+    paper_bgcolor: "rgba(0,0,0,0)",
+    plot_bgcolor: "rgba(0,0,0,0)"
+  };
+  Plotly.react("forecastChart", traces, layout, { displayModeBar: false, responsive: true });
+}
+
+function renderTable(st, h) {
+  const f = st.forecast;
+  const labels = state.forecasts.hour_labels;
+  let rows = "";
+  for (let j = 0; j < 12; j++) {
+    const cat = f.aqi_category[j];
+    rows +=
+      `<tr class="${j === h ? "selected" : ""}">` +
+      `<td>+${j + 1}h · ${esc(labels[j])}</td>` +
+      `<td>${num(f.pm25_aqi[j])}</td>` +
+      `<td>${num(f.ozone_aqi[j])}</td>` +
+      `<td><b>${num(f.aqi[j])}</b></td>` +
+      `<td><span class="cat-chip" style="background:${CAT_COLORS[cat] || "#888"}">${esc(cat)}</span></td>` +
+      `<td>${f.main_pollutant[j] === "pm25" ? "PM2.5" : "Ozone"}</td>` +
+      `<td>${num(f.intervals["0.8"].low[j])}</td>` +
+      `<td>${num(f.intervals["0.8"].high[j])}</td>` +
+      `<td>${num(f.alert_probability[j] * 100)}%</td>` +
+      `</tr>`;
+  }
+  $("hourTable").innerHTML =
+    `<div class="table-wrap"><table class="data">` +
+    `<thead><tr><th>Hour</th><th>PM2.5 AQI</th><th>Ozone AQI</th><th>Overall AQI</th><th>Category</th><th>Main pollutant</th><th>80% low</th><th>80% high</th><th>Alert prob.</th></tr></thead>` +
+    `<tbody>${rows}</tbody></table></div>`;
+}
+
+/* ------------------------------------------------------------- evaluation */
+function renderEvaluation() {
+  const ev = state.evalData;
+  const fc = state.forecasts;
+
+  // Model summary table
+  const rows = ev.model_summary.map((r) => {
+    const isBest = r.model === fc.selected_model.model && r.weather === fc.selected_model.weather;
+    const wx = r.weather === "with_weather" ? "with weather" : r.weather === "without_weather" ? "without weather" : "n/a";
+    return (
+      `<tr class="${isBest ? "best" : ""}">` +
+      `<td>${r.pollutant === "pm25" ? "PM2.5" : "Ozone"}</td>` +
+      `<td>${esc(modelName(r.model))}${isBest ? " ★" : ""}</td><td>${wx}</td>` +
+      `<td><b>${num(r.mae_mean, 2)}</b></td><td>${num(r.rmse_mean, 2)}</td>` +
+      `<td>${num(r.mae_h1, 2)}</td><td>${num(r.mae_h6, 2)}</td><td>${num(r.mae_h12, 2)}</td>` +
+      `<td>${r.rank_pollutant}</td></tr>`
+    );
+  }).join("");
+  $("modelTable").innerHTML =
+    `<table class="data"><thead><tr><th>Pollutant</th><th>Model</th><th>Weather</th><th>MAE mean</th><th>RMSE mean</th><th>MAE h=1</th><th>MAE h=6</th><th>MAE h=12</th><th>Rank</th></tr></thead><tbody>${rows}</tbody></table>`;
+
+  // Overall conformal coverage
+  const otm = fc.overall_test_metrics;
+  const covTxt = Object.entries(otm.mean_coverage_by_level).map(([lv, v]) => `${Math.round(Number(lv) * 100)}% → ${(v * 100).toFixed(1)}%`).join(" · ");
+  $("coverageSummary").innerHTML =
+    `Selected approach <b>${esc(modelName(fc.selected_model.model))} (${esc(fc.selected_model.weather.replace("_", " "))})</b> combined overall AQI: ` +
+    `mean test MAE <b>${num(otm.mae_mean_over_horizons, 2)}</b>, mean RMSE <b>${num(otm.rmse_mean_over_horizons, 2)}</b>. ` +
+    `Mean empirical coverage: ${covTxt}.`;
+  const levels = [...new Set(ev.overall_coverage.map((r) => r.level))].sort((a, b) => a - b);
+  const horizons = [...new Set(ev.overall_coverage.map((r) => r.horizon))].sort((a, b) => a - b);
+  let covHtml = `<table class="data"><thead><tr><th>Nominal level</th>${horizons.map((h) => `<th>+${h}h</th>`).join("")}<th>Mean width</th></tr></thead><tbody>`;
+  levels.forEach((lv) => {
+    const cells = ev.overall_coverage.filter((r) => r.level === lv);
+    const meanWidth = cells.reduce((a, c) => a + c.mean_width, 0) / cells.length;
+    covHtml += `<tr><td>${Math.round(lv * 100)}%</td>`;
+    horizons.forEach((h) => {
+      const c = cells.find((r) => r.horizon === h);
+      if (!c) { covHtml += `<td>–</td>`; return; }
+      const dev = Math.min(1, Math.abs(c.coverage - lv) / 0.35);
+      const hue = 120 * (1 - dev);
+      covHtml += `<td title="mean width ${num(c.mean_width, 1)} AQI">` +
+        `<span style="display:inline-block;min-width:46px;padding:2px 5px;border-radius:6px;background:hsl(${hue},70%,86%)">${c.coverage.toFixed(2)}</span></td>`;
+    });
+    covHtml += `<td>${num(meanWidth, 1)}</td></tr>`;
+  });
+  covHtml += `</tbody></table>`;
+  $("overallCoverageTable").innerHTML = covHtml;
+
+  // Alert metrics
+  const al = ev.alert;
+  const t = al.test_2025, e = al.test_2025_events;
+  const alertRows = [
+    ["Test ROC-AUC (per hour)", num(t.roc_auc, 3)],
+    ["Test PR-AUC (per hour)", num(t.pr_auc, 3)],
+    ["Brier score (per hour)", num(t.brier, 4)],
+    [`Precision @ threshold ${al.threshold}`, num(t.at_tuned_threshold.precision, 3)],
+    [`Recall @ threshold ${al.threshold}`, num(t.at_tuned_threshold.recall, 3)],
+    [`F1 @ threshold ${al.threshold}`, num(t.at_tuned_threshold.f1, 3)],
+    ["Positive rate (test, per hour)", `${(al.positive_rate.test * 100).toFixed(2)}%`],
+    ["Event-level ROC-AUC (any alert in 12h)", num(e.roc_auc, 3)],
+    ["Event-level PR-AUC", num(e.pr_auc, 3)],
+    ["Event-level precision / recall @ row threshold", `${num(e.at_row_threshold.precision, 3)} / ${num(e.at_row_threshold.recall, 3)}`]
+  ];
+  $("alertMetrics").innerHTML =
+    `<table class="data"><tbody>${alertRows.map(([k, v]) => `<tr><td>${esc(k)}</td><td><b>${esc(v)}</b></td></tr>`).join("")}</tbody></table>`;
+
+  // Diffusion metrics
+  const dm = ev.diffusion;
+  let dHtml = `<table class="data"><thead><tr><th>Held-out station</th><th>DDPM MAE</th><th>IDW MAE</th><th>DDPM RMSE</th><th>IDW RMSE</th><th>Mean sample std</th></tr></thead><tbody>`;
+  dHtml += `<tr class="best"><td><b>Overall mean</b></td><td><b>${num(dm.overall.ddpm.mae, 2)}</b></td><td><b>${num(dm.overall.idw.mae, 2)}</b></td><td>${num(dm.overall.ddpm.rmse, 2)}</td><td>${num(dm.overall.idw.rmse, 2)}</td><td>${num(dm.overall.mean_sample_std, 2)}</td></tr>`;
+  dm.heldout_stations.forEach((h) => {
+    dHtml += `<tr><td>${esc(h.site_name)} (${esc(h.city)})</td><td>${num(h.ddpm.mae, 2)}</td><td>${num(h.idw.mae, 2)}</td><td>${num(h.ddpm.rmse, 2)}</td><td>${num(h.idw.rmse, 2)}</td><td>${num(h.mean_sample_std, 2)}</td></tr>`;
+  });
+  dHtml += `</tbody></table>`;
+  $("diffusionMetrics").innerHTML = dHtml;
+  $("diffusionNote").textContent =
+    `Grid ${dm.grid}×${dm.grid}; ${dm.stations_in_region} ozone stations; ${dm.overall.n_hours} held-out test hours in 2025 with ${dm.overall.n_samples} DDPM samples per field. ` +
+    `DDPM sample std vs absolute error correlation: ${num(dm.overall.ddpm_sample_std_vs_abs_error_corr, 2)}. ` +
+    `The DDPM is a residual refinement on top of the IDW prior: it produces spatially coherent fields and sample-based uncertainty, while IDW interpolation remains more accurate at the four held-out stations in this MVP.`;
+
+  // NLP summary
+  if (ev.nlp) {
+    const parts = [];
+    if (ev.nlp.llm) {
+      const s = ev.nlp.llm.summary;
+      parts.push(`local-LLM pipeline: intent ${(s.intent_accuracy * 100).toFixed(0)}%, location/status ${(s.location_accuracy * 100).toFixed(0)}%, grounded answer checks ${(s.answer_checks_pass_rate * 100).toFixed(0)}% (${s.methods.llm || 0} answers by the LLM, ${s.methods.template || 0} by fallback)`);
+    }
+    if (ev.nlp.template_fallback) {
+      const s = ev.nlp.template_fallback.summary;
+      parts.push(`template-only fallback: all checks ${(s.all_checks_pass_rate * 100).toFixed(0)}% on ${s.n_cases} questions`);
+    }
+    $("nlpSummary").textContent = "NLP evaluation (labelled question set) — " + parts.join(" · ") + ".";
+  }
+}
+
+/* -------------------------------------------------------------------- QA */
+function renderQA() {
+  const list = $("qaList");
+  list.innerHTML = state.qa.map((item, i) => {
+    const meta = [
+      `intent: ${item.intent}`,
+      `location: ${item.city || item.status}`,
+      `method: ${item.method === "llm" ? "local LLM (qwen3:4b-instruct via Ollama)" : "template fallback"}`
+    ].join(" · ");
+    return (
+      `<div class="qa-item" id="qa-${i}">` +
+      `<button class="qa-q" type="button" data-i="${i}"><span>${esc(item.question)}</span><span class="chev">▶</span></button>` +
+      `<div class="qa-a"><p>${esc(item.answer)}</p><div class="qa-meta">${esc(meta)}</div></div></div>`
+    );
+  }).join("");
+  list.querySelectorAll(".qa-q").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const item = btn.closest(".qa-item");
+      item.classList.toggle("open");
+    });
+  });
+}
