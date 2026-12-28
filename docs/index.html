@@ -4,213 +4,227 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>12-Hour+ Air Quality Forecasting — California</title>
-  <meta name="description" content="Interactive 12-hour air quality forecast dashboard for California: seven ML models, conformal intervals, unhealthy-air alerts, conditional DDPM ozone heat maps and a local-LLM Q&A assistant." />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%A4%EF%B8%8F%3C/text%3E%3C/svg%3E" />
+  <meta name="description" content="Interactive 12-hour air quality forecast dashboard for California: live Open-Meteo conditions, seven ML models with published results, conformal intervals, unhealthy-air alerts, conditional DDPM ozone heat maps and a grounded chatbox." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%235eead4'/%3E%3Ctext x='50' y='68' text-anchor='middle' font-size='52' font-family='Arial' font-weight='bold' fill='%2305202a'%3EAQ%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header class="hero">
-    <div class="wrap">
-      <span class="eyebrow">Predictive Analytics · California case study · 2022–2025 hourly data</span>
-      <h1>🌤️ 12-Hour+ Air Quality Forecasting</h1>
-      <p class="lede">Hourly AQI forecasts for 15 California stations — <b>live now</b> (current conditions from Open-Meteo, 12-hour forecast from our N-BEATS model, refreshed hourly) plus a historical case study — with calibrated prediction intervals, unhealthy-air alerts, a conditional-DDPM ozone heat map and a chatbox that answers your questions in the browser.</p>
-      <div class="hero-meta">
-        <span id="heroOrigin">Forecast origin …</span>
-        <span id="heroModel">Selected model …</span>
-        <span id="heroAlert">Alert threshold …</span>
-      </div>
-      <p class="hero-links">
-        <a href="https://github.com/abdelrhman632/air-quality-forecasting" target="_blank" rel="noopener">GitHub repository ↗</a>
-        <a href="#demo">Interactive demo</a>
-        <a href="#chat">Chatbox</a>
-        <a href="#evaluation">Evaluation</a>
-        <a href="#about">About &amp; limitations</a>
-      </p>
+
+<nav class="topbar">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top">
+      <span class="brand-mark">AQ</span>
+      <span>12-Hour+ Air Quality <small>California forecasting lab</small></span>
+    </a>
+    <div class="nav-links">
+      <a href="#demo">Forecast</a>
+      <a href="#chat">Assistant</a>
+      <a href="#evaluation">Evaluation</a>
+      <a href="#about">About</a>
+      <a class="nav-cta" href="https://github.com/abdelrhman632/air-quality-forecasting" target="_blank" rel="noopener">GitHub ↗</a>
     </div>
-  </header>
+  </div>
+</nav>
 
-  <main class="wrap">
-    <!-- ============================ DEMO ============================ -->
-    <section id="demo" class="section">
-      <div class="mode-bar card">
-        <div class="engine-switch" role="group" aria-label="Forecast mode">
-          <button type="button" class="engine-btn active" id="modeLive">🟢 Live forecast</button>
-          <button type="button" class="engine-btn" id="modeHistorical">🗓️ Historical case study · 10 May 2025</button>
-        </div>
-        <span id="modeStatus" class="ai-status">Loading…</span>
-      </div>
-      <div class="controls card">
-        <div class="control">
-          <label for="stationSelect">Monitoring station</label>
-          <select id="stationSelect"></select>
-        </div>
-        <div class="control">
-          <label for="hourSlider">Forecast hour: <strong id="hourLabel">+1h</strong></label>
-          <input type="range" id="hourSlider" min="1" max="12" value="1" step="1" />
-        </div>
-        <div class="control">
-          <label for="overlaySelect">Heat-map overlay (South Coast ozone)</label>
-          <select id="overlaySelect">
-            <option value="mean">Mean ozone AQI (DDPM)</option>
-            <option value="std">Uncertainty (DDPM std)</option>
-            <option value="off">Off</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="dashboard">
-        <div class="map-col card">
-          <div id="map"></div>
-          <div class="legend" id="legend"></div>
-          <p class="hint" id="mapHint"></p>
-        </div>
-        <div class="panel-col">
-          <div class="card station-head">
-            <div>
-              <h2 id="stationTitle">Loading…</h2>
-              <p id="stationSub" class="muted"></p>
-            </div>
-            <div class="obs" id="obsBox"></div>
-          </div>
-          <div class="metric-grid" id="metricGrid"></div>
-          <div id="alertBanner" class="banner"></div>
-          <div class="card chart-card">
-            <div id="forecastChart" class="chart"></div>
-            <p class="caption">Shaded bands: 50% / 80% / 90% conformal prediction intervals. Dots show hourly values coloured by AQI category.</p>
-          </div>
-          <div class="card table-card">
-            <div id="hourTable"></div>
-          </div>
-        </div>
-      </div>
-      <p class="note" id="dashboardNote">Loading…</p>
-    </section>
-
-    <!-- ============================ CHAT / NLP ============================ -->
-    <section id="chat" class="section">
-      <h2>💬 Ask about the forecast</h2>
-      <p class="section-lede">
-        Type any question about the 12-hour forecast — the chatbox answers in your browser using the active dataset (live or historical), with no API key and no backend. It identifies your intent (overall forecast, best time outside, unhealthy-air alerts, main pollutant, peak, current conditions, uncertainty) and location, retrieves that station's forecast, and builds a short answer grounded on the numbers. The same logic runs on the Streamlit app with a local Ollama <code>qwen3:4b-instruct</code> model for free-form phrasing.
-      </p>
-      <div class="card chat-card">
-        <div class="chat-toolbar">
-          <span class="ai-status" id="chatEngineNote">💬 Grounded forecast assistant · answers update with the selected mode (live or historical) and reflect the map-selected station when you don't name a place.</span>
-        </div>
-        <div id="chatLog" class="chat-log" aria-live="polite"></div>
-        <p class="chat-suggest-note">Example questions — just shortcuts. Every answer is generated live from the current forecast data at the moment you ask (nothing is pre-saved).</p>
-        <div class="chat-suggestions" id="chatSuggestions"></div>
-        <form id="chatForm" class="chat-form" autocomplete="off">
-          <input id="chatInput" class="chat-input" type="text" maxlength="400"
-                 placeholder="Ask about the forecast — e.g., 'When is the best time to go outside in Fresno?'"
-                 aria-label="Ask a question about the forecast" />
-          <button type="submit" id="chatSend" class="chat-send">Send</button>
-        </form>
-        <p class="chat-hint" id="chatHint"></p>
-      </div>
-      <p class="note" id="nlpSummary"></p>
-    </section>
-
-    <!-- ============================ EVALUATION ============================ -->
-    <section id="evaluation" class="section">
-      <h2>📊 Model evaluation</h2>
-      <p class="section-lede">Train = forecast origins in 2022–2023 · calibration = 2024 (conformal intervals &amp; alert threshold only) · test = 2025 (held-out). All errors are in AQI points. Learned models are trained with and without weather features.</p>
-
-      <div class="card">
-        <h3>Model comparison on the 2025 test year</h3>
-        <div id="modelTable" class="table-wrap"></div>
-        <p class="note">Mean over forecast horizons 1–12. Baselines (persistence, historical average) do not use weather. The selected approach is the learned model + weather setting with the best average rank across both pollutants.</p>
-      </div>
-      <div class="card">
-        <img src="figures/model_comparison.png" alt="Mean test MAE by model for PM2.5 and ozone" class="figure" />
-        <p class="caption">Mean test MAE over horizons 1–12 (blue = learned with weather, grey = baselines).</p>
-      </div>
-      <div class="card">
-        <img src="figures/forecast_example.png" alt="Example 12-hour forecasts with prediction intervals" class="figure" />
-        <p class="caption">Example 12-hour forecasts with 50/80/90% conformal intervals, pollutant sub-indices and the unhealthy threshold.</p>
-      </div>
-
-      <div class="two-col">
-        <div class="card">
-          <h3>Overall-AQI prediction intervals</h3>
-          <p class="small" id="coverageSummary"></p>
-          <div id="overallCoverageTable" class="table-wrap"></div>
-          <p class="note">Split-conformal intervals: residual quantiles are computed on 2024 and applied unchanged to 2025. Cells are empirical 2025 coverage; nominal levels are 50% / 80% / 90%.</p>
-        </div>
-        <div class="card">
-          <h3>Unhealthy-air alert classifier (AQI &gt; 100)</h3>
-          <div id="alertMetrics" class="table-wrap"></div>
-          <p class="note">A pooled XGBoost classifier estimates P(overall AQI &gt; 100 at hour t+h) from PM2.5 and ozone history, calendar terms, station, weather at the target hour and horizon. Probability threshold tuned on 2024 to maximise F1 and applied unchanged to 2025.</p>
-        </div>
-      </div>
-
-      <div class="two-col">
-        <div class="card">
-          <h3>Conditional DDPM spatial heat map</h3>
-          <div id="diffusionMetrics" class="table-wrap"></div>
-          <p class="note" id="diffusionNote"></p>
-        </div>
-        <div class="card">
-          <h3>Feature importance (TreeSHAP, XGBoost with weather)</h3>
-          <img src="figures/shap_summary_pm25.png" alt="SHAP summary for PM2.5 AQI forecast at horizon +6h" class="figure" />
-          <img src="figures/shap_summary_ozone.png" alt="SHAP summary for ozone AQI forecast at horizon +6h" class="figure" />
-        </div>
-      </div>
-
-      <div class="card">
-        <img src="figures/diffusion_example.png" alt="Conditional DDPM ozone field example with held-out stations" class="figure" />
-        <p class="caption">Conditional DDPM on the 32×32 South Coast grid at a held-out test hour: reference IDW field (all stations), DDPM mean of 8 samples conditioned without the 4 held-out stations (triangles), DDPM spatial uncertainty (std across samples) and the IDW baseline from the remaining stations.</p>
-      </div>
-      <div class="card">
-        <img src="figures/heatmap_forecast_example.png" alt="DDPM forecast ozone heat maps at the demo forecast origin" class="figure" />
-        <p class="caption">DDPM ozone heat maps for the demo forecast origin at +3h, +6h and +9h (mean of 6 samples) and their uncertainty at +6h. The heat maps are conditioned on auxiliary XGBoost ozone forecasts at the 24 South Coast stations, weather fields and an availability mask.</p>
-      </div>
-    </section>
-
-    <!-- ============================ ABOUT ============================ -->
-    <section id="about" class="section">
-      <h2>ℹ️ About, data &amp; limitations</h2>
-      <div class="two-col">
-        <div class="card">
-          <h3>What is in the project</h3>
-          <ul class="clean">
-            <li><b>Two modes:</b> <b>Live forecast</b> — current conditions from the free Open-Meteo Air Quality API (CAMS-based, refreshed in your browser on page load) and a 12-hour forecast from the project's N-BEATS model, regenerated hourly by a GitHub Actions workflow using Open-Meteo weather forecasts. <b>Historical case study</b> — replay of 10 May 2025 08:00 PDT using official EPA AirData observations and NASA POWER weather.</li>
-            <li><b>Training data:</b> 4 full years (2022–2025) of hourly US EPA AirData observations (PM2.5 &amp; ozone) + NASA POWER hourly weather for 15 California stations with ≥ 80% completeness for both pollutants; a 24-station South Coast ozone network for the spatial model.</li>
-            <li><b>Seven forecasting approaches:</b> persistence, historical average, linear regression, random forest, XGBoost, LSTM and N-BEATS — learned models trained with and without weather features.</li>
-            <li><b>Uncertainty:</b> split-conformal prediction intervals (50% / 80% / 90%) calibrated on 2024 and evaluated on 2025.</li>
-            <li><b>Alerts:</b> separate XGBoost classifier for P(overall AQI &gt; 100 at hour t+h), threshold tuned on 2024.</li>
-            <li><b>Explainability:</b> exact TreeSHAP attributions for weather-enabled XGBoost models.</li>
-            <li><b>Heat map:</b> conditional DDPM (small U-Net on a 32×32 grid) generating South Coast ozone fields; multiple samples give spatial uncertainty.</li>
-            <li><b>NLP assistant:</b> this page's chatbox parses intent and location in your browser and answers from the active forecast with grounded templates (JavaScript port of <code>aqf/nlp.py</code>); the Streamlit app uses the same rules plus a local Ollama <code>qwen3:4b-instruct</code> model for free-form answers.</li>
-            <li><b>Interactive app:</b> Streamlit demo (<code>app.py</code>) with clickable map, chart, chat and evaluation dashboard; Dockerfile included for deployment.</li>
-          </ul>
-        </div>
-        <div class="card">
-          <h3>Documented simplifications</h3>
-          <ul class="clean">
-            <li><b>Why values differ from IQAir or EPA NowCast:</b> the live “now” AQI comes from Open-Meteo's CAMS-based air-quality model (hourly values, US AQI), not from IQAir and not from a specific government monitor. Providers differ in which monitors/model they use, whether they report hourly vs NowCast/24-hour averaged AQI, and which pollutants are included — so numbers are close in scale but will not match IQAir exactly. Likewise the 12-hour forecast is <i>our</i> N-BEATS model's forecast, not IQAir's forecast.</li>
-            <li><b>Hourly AQI proxy:</b> official AQI averaging windows (24h PM2.5, 8h ozone) are not applied; the official EPA breakpoint tables (2024 PM2.5 revision) are applied directly to hourly concentrations. Live forecasts use Open-Meteo PM2.5/ozone (CAMS) inputs + Open-Meteo weather forecasts instead of EPA monitors + NASA POWER reanalysis, so live forecasts are shifted relative to the historical training distribution.</li>
-            <li><b>Oracle weather (historical evaluation):</b> future-hour weather features in the 2022–2025 research evaluation come from NASA POWER reanalysis; the live workflow uses actual Open-Meteo weather forecasts at prediction time.</li>
-            <li><b>Historical case study:</b> the historical mode starts at 2025-05-10 08:00 PDT (the morning of a California pollution episode) and is a replay of past observations, clearly labelled in the UI.</li>
-            <li><b>Coverage:</b> only 15 California stations with ≥ 80% completeness for both pollutants were modelled; other places return “unavailable”.</li>
-            <li><b>Diffusion:</b> a coarse 32×32 grid, residual DDPM refinement on top of an IDW prior, evaluated at four held-out stations; an MVP spatial model, not an operational dispersion model.</li>
-            <li><b>Regression smoothing:</b> the AQI regressors smooth extreme episodes; the alert classifier is a separate model and can flag elevated unhealthy-air probability even when the smoothed AQI forecast peaks below 100.</li>
-            <li><b>Static page:</b> this GitHub Pages site is a static export of the dashboard; its chatbox runs fully client-side (grounded templates, plus an optional small in-browser LLM). The full Streamlit app with a local Ollama <code>qwen3:4b-instruct</code> chat runs from the repository via <code>streamlit run app.py</code> or the included Dockerfile.</li>
-          </ul>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer>
-    <div class="wrap">
-      <p>12-Hour+ Air Quality Forecasting · Youssef Hany &amp; Abdelrhman Yasser · Data: <a href="https://www.epa.gov/aqs" target="_blank" rel="noopener">US EPA AirData</a> &amp; <a href="https://power.larc.nasa.gov/" target="_blank" rel="noopener">NASA POWER</a> · Code on <a href="https://github.com/abdelrhman632/air-quality-forecasting" target="_blank" rel="noopener">GitHub</a></p>
+<header class="hero" id="top">
+  <div class="wrap">
+    <span class="eyebrow">Predictive Analytics · California case study · 2022–2025 hourly data</span>
+    <h1>12-Hour+ Air Quality Forecasting</h1>
+    <p class="lede">Live current conditions, our own 12-hour AQI forecasts, calibrated uncertainty, unhealthy-air alerts, diffusion-generated ozone heat maps and an assistant that reasons through your question before answering.</p>
+    <div class="hero-meta">
+      <span id="heroOrigin">Loading…</span>
+      <span id="heroModel">Selected model …</span>
+      <span id="heroAlert">Alert threshold …</span>
     </div>
-  </footer>
+  </div>
+</header>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
-  <script src="chat.js"></script>
-  <script src="app.js"></script>
+<main class="wrap">
+
+  <!-- ============================ 01 DEMO ============================ -->
+  <section id="demo" class="section">
+    <h2><span class="num">01</span> Forecast dashboard</h2>
+    <div class="mode-bar card">
+      <div class="engine-switch" role="group" aria-label="Forecast mode">
+        <button type="button" class="engine-btn active" id="modeLive">Live forecast</button>
+        <button type="button" class="engine-btn" id="modeHistorical">Historical case study · 10 May 2025</button>
+      </div>
+      <span id="modeStatus" class="ai-status">Loading…</span>
+    </div>
+
+    <div class="controls card">
+      <div class="control">
+        <label for="stationSelect">Monitoring station</label>
+        <select id="stationSelect"></select>
+      </div>
+      <div class="control">
+        <label for="hourSlider">Forecast hour: <strong id="hourLabel">+1h</strong></label>
+        <input type="range" id="hourSlider" min="1" max="12" value="1" step="1" />
+      </div>
+      <div class="control">
+        <label for="overlaySelect">Heat-map overlay (South Coast ozone)</label>
+        <select id="overlaySelect">
+          <option value="mean">Mean ozone AQI (DDPM)</option>
+          <option value="std">Uncertainty (DDPM std)</option>
+          <option value="off">Off</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="dashboard">
+      <div class="map-col card">
+        <div id="map"></div>
+        <div class="legend" id="legend"></div>
+        <p class="hint" id="mapHint"></p>
+      </div>
+      <div class="panel-col">
+        <div class="card station-head">
+          <div>
+            <h2 id="stationTitle">Loading…</h2>
+            <p id="stationSub" class="muted" style="margin:4px 0 0;font-size:13px;"></p>
+          </div>
+          <div class="obs" id="obsBox"></div>
+        </div>
+        <div class="metric-grid" id="metricGrid"></div>
+        <div id="alertBanner" class="banner"></div>
+        <div class="card chart-card">
+          <div id="forecastChart" class="chart"></div>
+          <p class="caption">Shaded bands: 50% / 80% / 90% conformal prediction intervals. Dots are coloured by AQI category.</p>
+        </div>
+        <div class="card table-card">
+          <div id="hourTable"></div>
+        </div>
+      </div>
+    </div>
+    <p class="note" id="dashboardNote">Loading…</p>
+  </section>
+
+  <!-- ============================ 02 CHAT ============================ -->
+  <section id="chat" class="section">
+    <h2><span class="num">02</span> Ask the forecast assistant</h2>
+    <p class="section-lede">
+      Type a question in your own words. The assistant works through it in steps — understanding the question, resolving intent and location, retrieving the active 12-hour forecast, checking intervals and alert probabilities — then types out an answer built from those values. Nothing is pre-saved or hard-coded. It runs fully in your browser with no API key; the Streamlit app adds a local Ollama <code>qwen3:4b-instruct</code> model for free-form phrasing.
+    </p>
+    <div class="card chat-card">
+      <div class="chat-head">
+        <div class="chat-avatar">AQ</div>
+        <div>
+          <strong>Forecast Assistant</strong>
+          <span class="chat-status"><i></i>online · reasons step by step · grounded on the active live / historical forecast</span>
+        </div>
+      </div>
+      <div id="chatLog" class="chat-log" aria-live="polite"></div>
+      <form id="chatForm" class="chat-form" autocomplete="off">
+        <input id="chatInput" class="chat-input" type="text" maxlength="400"
+               placeholder="Ask about the forecast — e.g., “When is the best time to go outside in Fresno?”"
+               aria-label="Ask a question about the forecast" />
+        <button type="submit" id="chatSend" class="chat-send">Send</button>
+      </form>
+      <p class="chat-hint" id="chatHint"></p>
+    </div>
+    <p class="note" id="nlpSummary"></p>
+  </section>
+
+  <!-- ============================ 03 EVALUATION ============================ -->
+  <section id="evaluation" class="section">
+    <h2><span class="num">03</span> Model evaluation</h2>
+    <p class="section-lede">Historical research study: train = forecast origins in 2022–2023 · calibration = 2024 (conformal intervals &amp; alert threshold only) · test = 2025 (held-out). Errors are in AQI points. Learned models are trained with and without weather features.</p>
+
+    <div class="card">
+      <h3>Model comparison — 2025 test year</h3>
+      <div id="modelTable" class="table-wrap"></div>
+      <p class="note">Mean over forecast horizons 1–12. Baselines (persistence, historical average) do not use weather. ★ marks the selected approach (best average rank across both pollutants).</p>
+    </div>
+    <div class="card">
+      <img src="figures/model_comparison.png" alt="Mean test MAE by model for PM2.5 and ozone" class="figure" />
+      <p class="caption">Mean test MAE over horizons 1–12 (blue = learned with weather, grey = baselines).</p>
+    </div>
+    <div class="card">
+      <img src="figures/forecast_example.png" alt="Example 12-hour forecasts with prediction intervals" class="figure" />
+      <p class="caption">Example 12-hour forecasts with 50/80/90% conformal intervals, pollutant sub-indices and the unhealthy threshold.</p>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <h3>Overall-AQI prediction intervals</h3>
+        <p class="small" id="coverageSummary"></p>
+        <div id="overallCoverageTable" class="table-wrap"></div>
+        <p class="note">Split-conformal intervals: residual quantiles are computed on 2024 and applied unchanged to 2025. Cells show empirical 2025 coverage; nominal levels are 50% / 80% / 90%.</p>
+      </div>
+      <div class="card">
+        <h3>Unhealthy-air alert classifier (AQI &gt; 100)</h3>
+        <div id="alertMetrics" class="table-wrap"></div>
+        <p class="note">Pooled XGBoost classifier estimating P(overall AQI &gt; 100 at hour t+h) from PM2.5 and ozone history, calendar terms, station, target-hour weather and horizon. Threshold tuned on 2024 to maximise F1, applied unchanged to 2025.</p>
+      </div>
+    </div>
+
+    <div class="two-col" style="margin-top:16px">
+      <div class="card">
+        <h3>Conditional DDPM ozone heat map</h3>
+        <div id="diffusionMetrics" class="table-wrap"></div>
+        <p class="note" id="diffusionNote"></p>
+      </div>
+      <div class="card">
+        <h3>Feature importance — TreeSHAP (XGBoost with weather)</h3>
+        <img src="figures/shap_summary_pm25.png" alt="SHAP summary for PM2.5 AQI forecast at horizon +6h" class="figure" />
+        <img src="figures/shap_summary_ozone.png" alt="SHAP summary for ozone AQI forecast at horizon +6h" class="figure" />
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <img src="figures/diffusion_example.png" alt="Conditional DDPM ozone field example with held-out stations" class="figure" />
+      <p class="caption">Conditional DDPM on the 32×32 South Coast grid at a held-out test hour: reference IDW field (all stations), DDPM mean of 8 samples conditioned without the 4 held-out stations (triangles), DDPM spatial uncertainty (std across samples) and the IDW baseline from the remaining stations.</p>
+    </div>
+    <div class="card">
+      <img src="figures/heatmap_forecast_example.png" alt="DDPM forecast ozone heat maps at the historical case-study origin" class="figure" />
+      <p class="caption">DDPM ozone heat maps for the 10 May 2025 08:00 PDT case-study origin at +3h, +6h and +9h (mean of 6 samples) and their uncertainty at +6h. The heat maps are conditioned on auxiliary XGBoost ozone forecasts at the 24 South Coast stations, weather fields and an availability mask.</p>
+    </div>
+  </section>
+
+  <!-- ============================ 04 ABOUT ============================ -->
+  <section id="about" class="section">
+    <h2><span class="num">04</span> About, data &amp; limitations</h2>
+    <div class="two-col">
+      <div class="card">
+        <h3>What is in the project</h3>
+        <ul class="clean">
+          <li><b>Two modes:</b> <b>Live forecast</b> — current conditions from the free Open-Meteo Air Quality API (CAMS-based, refreshed in your browser on page load) and a 12-hour forecast from the project's N-BEATS model, regenerated hourly by a GitHub Actions workflow using Open-Meteo weather forecasts. <b>Historical case study</b> — replay of 10 May 2025 08:00 PDT using official EPA AirData observations and NASA POWER weather.</li>
+          <li><b>Training data:</b> 4 full years (2022–2025) of hourly US EPA AirData observations (PM2.5 &amp; ozone) + NASA POWER hourly weather for 15 California stations with ≥ 80% completeness for both pollutants; a 24-station South Coast ozone network for the spatial model.</li>
+          <li><b>Seven forecasting approaches:</b> persistence, historical average, linear regression, random forest, XGBoost, LSTM and N-BEATS — learned models trained with and without weather features.</li>
+          <li><b>Uncertainty:</b> split-conformal prediction intervals (50% / 80% / 90%) calibrated on 2024 and evaluated on 2025.</li>
+          <li><b>Alerts:</b> separate XGBoost classifier for P(overall AQI &gt; 100 at hour t+h), threshold tuned on 2024.</li>
+          <li><b>Explainability:</b> exact TreeSHAP attributions for weather-enabled XGBoost models.</li>
+          <li><b>Heat map:</b> conditional DDPM (small U-Net on a 32×32 grid) generating South Coast ozone fields; multiple samples give spatial uncertainty.</li>
+          <li><b>NLP assistant:</b> this page's chatbox resolves intent/location in your browser and composes answers from the active forecast after a visible reasoning trace; the Streamlit app adds a local Ollama <code>qwen3:4b-instruct</code> model.</li>
+          <li><b>Interactive app:</b> Streamlit demo (<code>app.py</code>) with clickable map, chart, chat and evaluation dashboard; Dockerfile included for deployment.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Documented simplifications &amp; limitations</h3>
+        <ul class="clean">
+          <li><b>Why values differ from IQAir or EPA NowCast:</b> the live “now” AQI comes from Open-Meteo's CAMS-based air-quality model (hourly values, US AQI), not from IQAir and not from a specific government monitor. Providers differ in monitors/models, hourly vs NowCast/24-hour averaging, and pollutants included — numbers are similar in scale but will not match IQAir exactly. The 12-hour forecast is <i>our</i> N-BEATS model's forecast, not IQAir's.</li>
+          <li><b>Hourly AQI proxy:</b> official AQI averaging windows (24h PM2.5, 8h ozone) are not applied; the official EPA breakpoint tables (2024 PM2.5 revision) are applied directly to hourly concentrations. Live forecasts use Open-Meteo PM2.5/ozone + weather forecasts instead of EPA monitors + NASA POWER reanalysis, so they are shifted relative to the historical training distribution.</li>
+          <li><b>Oracle weather (historical evaluation):</b> future-hour weather features in the 2022–2025 research evaluation come from NASA POWER reanalysis; the live workflow uses actual Open-Meteo weather forecasts at prediction time.</li>
+          <li><b>Historical case study:</b> the historical mode starts at 2025-05-10 08:00 PDT (the morning of a California pollution episode) and is a replay of past observations, clearly labelled in the UI.</li>
+          <li><b>Coverage:</b> only 15 California stations with ≥ 80% completeness for both pollutants were modelled; other places return “unavailable”.</li>
+          <li><b>Regression smoothing:</b> the AQI regressors smooth extreme episodes; the alert classifier is a separate model and can flag elevated unhealthy-air probability even when the smoothed AQI forecast peaks below 100.</li>
+          <li><b>Static page:</b> this GitHub Pages site is a static export; its chatbox runs fully client-side. The full Streamlit app with a local Ollama <code>qwen3:4b-instruct</code> chat runs from the repository via <code>streamlit run app.py</code> or the included Dockerfile.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>12-Hour+ Air Quality Forecasting · Youssef Hany &amp; Abdelrhman Yasser · Data: <a href="https://www.epa.gov/aqs" target="_blank" rel="noopener">US EPA AirData</a>, <a href="https://power.larc.nasa.gov/" target="_blank" rel="noopener">NASA POWER</a>, <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (live mode) · Code on <a href="https://github.com/abdelrhman632/air-quality-forecasting" target="_blank" rel="noopener">GitHub</a></p>
+  </div>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script src="chat.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

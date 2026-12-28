@@ -1,11 +1,10 @@
 /* Interactive chatbox for the static dashboard (runs entirely in the browser).
  *
- * Rule-based intent + location parsing and grounded answer templates over the active
- * forecast dataset (live.json or the historical forecasts.json) — a JavaScript port
- * of the project's Python assistant (aqf/nlp.py template engine). Answers are built
- * from the forecast values at question time; there is no predefined Q&A list.
- *
- * Public API: window.AQFChat.init({ getState }) and window.AQFChat.onStationChange().
+ * The assistant works in visible steps: it parses intent + location, retrieves the
+ * active forecast (live or historical), checks intervals/alerts, shows a short
+ * "thinking" trace, and then types out an answer built from the forecast values.
+ * No predefined Q&A list and no external API key: rule-based NLP + grounded templates
+ * (JavaScript port of aqf/nlp.py) over the active dataset.
  */
 (function () {
   "use strict";
@@ -53,12 +52,18 @@
     ["current", ["right now", "currently", "right this moment", "at the moment", "latest reading", "observed",
       "current aqi", "current air", "how is the air now", "what is the aqi now"]]
   ];
+  const INTENT_LABELS = {
+    overall: "overall 12-hour outlook", best_time: "best time to go outside", unhealthy_alert: "unhealthy-air risk",
+    main_pollutant: "main pollutant", peak: "peak AQI timing", current: "current conditions",
+    uncertainty: "forecast confidence", other: "general question"
+  };
 
   function norm(text) { return String(text).toLowerCase().replace(/[^a-z0-9\s]/g, ""); }
   function escapeRegExp(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
   function pct(p) { return `${Math.round(Number(p) * 100)}%`; }
   function f0(v) { const n = Number(v); return Number.isFinite(n) ? n.toFixed(0) : "n/a"; }
   function cityOf(st) { return st.city || st.site_name || st.station_id; }
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
   function classifyIntentRules(question) {
     const q = question.toLowerCase();
@@ -228,10 +233,11 @@
 
   /* ================================================================ chat UI state */
   let ctx = null;
+  let busy = false;
 
   function $id(id) { return document.getElementById(id); }
   function getForecasts() { return ctx.getState().forecasts; }
-  function getSelectedStation() {
+  function selectedStation() {
     const s = ctx.getState();
     return s.forecasts.stations[s.stationIdx];
   }
@@ -246,20 +252,16 @@
     form.addEventListener("submit", (ev) => {
       ev.preventDefault();
       const q = input.value.trim();
-      if (!q) return;
+      if (!q || busy) return;
       input.value = "";
       sendQuestion(q);
     });
 
-    renderSuggestions();
-    addMessage(
-      "assistant",
+    addMessage("assistant",
       `Hi! I'm the air quality forecast assistant. Ask me anything about the next 12 hours for any of the 15 stations — ` +
       `for example "When is the best time to go outside in Fresno?", "Will the air become unhealthy later in Rubidoux?" or ` +
-      `"What is the air quality right now in Santa Barbara?". If you don't name a place I'll use the station selected on the map. ` +
-      `Answers are built from the active forecast (live or historical) using grounded rules — no API key and no predefined answers.`,
-      "grounded assistant · greeting"
-    );
+      `"What is the air quality right now in Santa Barbara?". If you don't name a place I'll use the station selected on the map.`,
+      "grounded assistant · ready", false);
     onStationChange();
   }
 
@@ -272,29 +274,9 @@
     hint.textContent = `Active dataset: ${mode} forecast · no location in your question? I'll use the station selected on the map: ${cityOf(st)} — ${st.site_name}.`;
   }
 
-  function renderSuggestions() {
-    const box = $id("chatSuggestions");
-    if (!box) return;
-    const examples = [
-      "What is the air quality right now in Santa Barbara?",
-      "What will the air quality be like in Los Angeles over the next 12 hours?",
-      "When is the best time to go outside in Fresno?",
-      "Will the air become unhealthy later in Rubidoux?",
-      "Which pollutant is driving the air quality in Mira Loma?",
-      "How uncertain is the forecast for Salinas?",
-      "What is the air quality in New York right now?"
-    ];
-    box.innerHTML = examples.map((q) => `<button type="button" class="chip" data-q="${q.replace(/"/g, "&quot;")}">${q}</button>`).join("");
-    box.querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => {
-      const input = $id("chatInput");
-      if (input.disabled) return;
-      sendQuestion(b.dataset.q);
-    }));
-  }
-
   function scrollLog() { const log = $id("chatLog"); if (log) log.scrollTop = log.scrollHeight; }
 
-  function addMessage(role, text, meta) {
+  function addMessage(role, text, meta, animate) {
     const log = $id("chatLog");
     const wrap = document.createElement("div");
     wrap.className = `msg ${role}`;
@@ -308,30 +290,105 @@
     wrap.appendChild(metaEl);
     log.appendChild(wrap);
     scrollLog();
-    return { wrap, bubble, metaEl };
+    return { wrap, bubble, metaEl, animate: !!animate };
   }
 
-  function sendQuestion(question) {
+  function setBusy(value) {
+    busy = value;
+    const send = $id("chatSend");
+    const input = $id("chatInput");
+    if (send) { send.disabled = value; send.textContent = value ? "Thinking…" : "Send"; }
+    if (input) input.disabled = value;
+  }
+
+  function nowLabel() {
+    return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  }
+
+  async function showThinking(placeholder, steps) {
+    placeholder.wrap.classList.add("thinking");
+    placeholder.bubble.innerHTML = '<span class="dots"><i></i><i></i><i></i></span><span class="think-text"></span>';
+    const el = placeholder.bubble.querySelector(".think-text");
+    for (const [text, ms] of steps) {
+      el.textContent = text;
+      scrollLog();
+      await sleep(ms);
+    }
+  }
+
+  async function typeOut(el, text) {
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce || text.length < 12) { el.textContent = text; return; }
+    const chunk = Math.max(1, Math.ceil(text.length / 46));
+    let i = 0;
+    el.textContent = "";
+    while (i < text.length) {
+      i = Math.min(text.length, i + chunk);
+      el.textContent = text.slice(0, i);
+      scrollLog();
+      await sleep(18);
+    }
+    el.textContent = text;
+  }
+
+  async function sendQuestion(question) {
     const forecasts = getForecasts();
-    if (!question || !question.trim()) return;
     const s = ctx.getState();
-    addMessage("user", question, "");
-    const placeholder = addMessage("assistant", "Retrieving the forecast …", "");
-    const selected = s.forecasts.stations[s.stationIdx];
+    if (!question || busy) return;
+    setBusy(true);
+
+    const time = nowLabel();
+    const userMsg = addMessage("user", question, time, false);
+    userMsg.metaEl.textContent = time;
+
+    const selected = forecasts.stations[s.stationIdx];
+    const selectedCity = cityOf(selected);
     const parsed = extractIntentLocation(question, forecasts, selected.station_id);
     let result;
-    if (parsed.status !== "ok") {
-      result = { answer: unavailableAnswer(parsed.status, parsed.location_text, forecasts), intent: parsed.intent, city: null, status: parsed.status };
-    } else {
+    let steps;
+
+    if (parsed.status === "ok") {
       const target = forecasts.stations.find((x) => x.station_id === parsed.station_id);
-      result = { answer: templateAnswer(parsed.intent, target, forecasts), intent: parsed.intent, city: cityOf(target), status: "ok" };
+      const city = cityOf(target);
+      const usingDefault = !buildAliases(forecasts).some(([a]) =>
+        new RegExp("\\b" + escapeRegExp(a) + "\\b").test(" " + norm(question) + " "));
+      result = { answer: templateAnswer(parsed.intent, target, forecasts), intent: parsed.intent, city, status: "ok" };
+      steps = [
+        ["Understanding your question…", 230],
+        [`Reading intent: ${INTENT_LABELS[parsed.intent] || parsed.intent}`, 380],
+        [usingDefault ? `No place named — using selected station: ${city}` : `Resolved location: ${city}`, 360],
+        [`Retrieving the 12-hour forecast for ${city} and checking intervals, alerts and uncertainty…`, 520],
+        ["Composing answer…", 240]
+      ];
+    } else if (parsed.status === "unavailable_location") {
+      const place = parsed.location_text || "that place";
+      result = { answer: unavailableAnswer(parsed.status, parsed.location_text, forecasts), intent: parsed.intent, city: null, status: parsed.status };
+      steps = [
+        ["Understanding your question…", 230],
+        [`Looking for forecast coverage: ${place}`, 420],
+        ["Checking available locations…", 380],
+        [`No forecast data for ${place} — composing reply…`, 300]
+      ];
+    } else {
+      result = { answer: unavailableAnswer(parsed.status, parsed.location_text, forecasts), intent: parsed.intent, city: null, status: parsed.status };
+      steps = [
+        ["Understanding your question…", 230],
+        ["Looking for a named location…", 360],
+        ["No place in the question or selected context — asking for clarification…", 360]
+      ];
     }
-    placeholder.bubble.textContent = result.answer;
+
+    const placeholder = addMessage("assistant", "", "", false);
+    await showThinking(placeholder, steps);
+    placeholder.wrap.classList.remove("thinking");
+    await typeOut(placeholder.bubble, result.answer);
+
     const updated = (forecasts.generated_at || "").slice(11, 16);
     const mode = s.isLive
       ? `live forecast (data updated ${updated} UTC; “now” refreshed from Open-Meteo in your browser)`
       : `historical case-study forecast (origin ${(forecasts.origin_local || "").slice(0, 16).replace("T", " ")} Pacific)`;
-    placeholder.metaEl.textContent = `intent: ${result.intent} · location: ${result.city || result.status} · grounded template · ${mode}`;
+    placeholder.metaEl.textContent = `intent: ${result.intent} · location: ${result.city || result.status} · grounded template · ${mode} · ${nowLabel()}`;
+    setBusy(false);
     scrollLog();
     const input = $id("chatInput");
     if (input) input.focus();

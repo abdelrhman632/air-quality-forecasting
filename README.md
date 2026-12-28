@@ -24,7 +24,7 @@ An end-to-end AI system that forecasts hourly air quality for the next **12 hour
 | **Alerts** | A separate XGBoost classifier estimates the probability that overall AQI exceeds 100 (unhealthy for sensitive groups) at every future hour. |
 | **Explainability** | TreeSHAP feature attributions for the weather-enabled XGBoost models. |
 | **Heat map** | A conditional DDPM (small U-Net on a 32×32 grid) generates South Coast ozone fields conditioned on station forecasts, weather, an availability mask and an IDW prior; multiple samples show spatial uncertainty. |
-| **Chatbox / NLP assistant** | Static dashboard: in-browser chatbox that parses intent + location and answers from the active forecast (live or historical) with grounded rules — no predefined questions. Streamlit app: same rules plus local Ollama `qwen3:4b-instruct` for free-form answers. |
+| **Chatbox / NLP assistant** | Static dashboard: in-browser chatbox with a visible step-by-step reasoning trace and typed-out answer; it resolves intent + location and builds the reply from the active forecast (live or historical) — no predefined Q&A buttons. Streamlit app: same rules plus local Ollama `qwen3:4b-instruct` for free-form answers. |
 | **Live pipeline** | GitHub Actions workflow (`.github/workflows/live-update.yml`) runs hourly: Open-Meteo live data → trained models in `live_models/` → updated `docs/data/live*` committed → GitHub Pages redeploys. |
 | **Deployment** | GitHub Pages (static dashboard, live) + `Dockerfile` for the full Streamlit app. |
 
@@ -132,23 +132,24 @@ The static dashboard chatbox is a JavaScript port of the rule-based/template pip
 
 ### Static dashboard (live on GitHub Pages)
 
-[docs/](docs/) is served at **https://abdelrhman632.github.io/air-quality-forecasting/** via GitHub Pages (branch `main`, `/docs`). Features:
-- **Mode switch:** 🟢 Live forecast (default) vs 🗓️ Historical case study · 10 May 2025.
+[docs/](docs/) is served at **https://abdelrhman632.github.io/air-quality-forecasting/** via GitHub Pages (branch `main`, `/docs`). It has a dark navy/mint UI (redesigned December 2026) with a sticky navigation bar, live/historical mode switch, map dashboard, dedicated chat section and evaluation plates. Features:
+- **Mode switch:** Live forecast (default) vs Historical case study · 10 May 2025.
 - **Leaflet station map** coloured by predicted AQI category for a selectable forecast hour; clicking a station switches the panel. The historical mode label reads “At origin (observed)”; live mode reads “Live now (Open-Meteo)”.
 - **Forecast chart** (Plotly) with 50/80/90% conformal intervals, PM2.5 / ozone sub-indices and the unhealthy threshold; hourly table.
 - **DDPM ozone heat-map overlay** (mean or uncertainty) for the South Coast region, for both live and historical datasets.
-- **Chatbox** (`docs/chat.js`): type any question — no predefined Q&A. See below.
-- **Evaluation tables and figures** from the historical test-year study.
+- **Chatbox** (`docs/chat.js`): type any question in your own words; the assistant thinks in visible steps and then types out its answer. No predefined question buttons or stored answers. See below.
+- **Evaluation tables and figures** from the historical test-year study, shown on light “paper” plates inside dark cards.
 - **About & limitations**, including why values differ from IQAir / EPA NowCast.
 
-Rebuild the static datasets from artifacts with `python scripts/12_build_static_site.py`; refresh the live dataset with `python scripts/live_update.py` (or let the hourly workflow do it).
+Rebuild the static datasets from artifacts with `python scripts/12_build_static_site.py`; refresh the live dataset with `python scripts/live_update.py` (or let the hourly workflow do it). See [`PROJECT_STATUS.md`](PROJECT_STATUS.md) for a file-by-file completion checklist.
 
 ### Chatbox (static dashboard)
 
-- Type a question; press Enter or click **Send** (or click a suggestion chip).
-- The assistant resolves location aliases (city, site name, station id, extras like “LA”, “Riverside”, “Garland”) or detects out-of-coverage places (“New York”, “Paris”, “Phoenix”) and replies that no forecast is available. If no place is named, it uses the station currently selected on the map.
-- Answers are generated live from the active dataset (live or historical) and the observed values currently shown (including the browser-refreshed Open-Meteo “live now” values), using grounded templates; no network/API key is required for answers.
-- Example questions: “What is the air quality right now in Santa Barbara?”, “When is the best time to go outside in Fresno?”, “Will the air become unhealthy later in Rubidoux?”, “Which pollutant is driving the air quality in Mira Loma?”, “How uncertain is the forecast for Salinas?”, “What is the air quality in New York right now?”.
+- Type a question and press Enter (or click **Send**). There are no suggestion buttons — the input placeholder shows an example if needed.
+- **Visible reasoning trace:** before answering, the assistant animates through steps — *“Understanding your question…” → “Reading intent: best time to go outside” → “Resolved location: Fresno” → “Retrieving the 12-hour forecast … and checking intervals, alerts and uncertainty…” → “Composing answer…”* — then reveals the answer with a typewriter effect. For unknown places it thinks through location lookup and replies that no forecast is available.
+- The assistant resolves location aliases (city, site name, station id, extras like “LA”, “Riverside”, “Garland”) or detects out-of-coverage places (“New York”, “Paris”, “Phoenix”). If no place is named, it uses the station currently selected on the map.
+- Answers are computed at question time from the active dataset (live or historical) and the observed values currently shown (including the browser-refreshed Open-Meteo “live now” values), using grounded templates. Each answer caption shows the intent, resolved location, data timestamp and the time of the reply. No network/API key is required for answers.
+- Example questions to type: “What is the air quality right now in Santa Barbara?”, “When is the best time to go outside in Fresno?”, “Will the air become unhealthy later in Rubidoux?”, “Which pollutant is driving the air quality in Mira Loma?”, “How uncertain is the forecast for Salinas?”, “What is the air quality in New York right now?”.
 
 ### Streamlit app (full interactive app, historical case study + local LLM chat)
 
@@ -270,6 +271,9 @@ air-quality-forecasting/
 │   ├── 12_build_static_site.py   export artifacts into the static GitHub Pages dashboard
 │   └── live_update.py            live dataset builder used locally and by the hourly GitHub Action
 ├── artifacts/                    committed results: forecasts.json, heatmaps.npz, metrics/, figures/
+├── reports/                      Air_Quality_Forecasting_Report_and_Work_Division.pdf (12 pages),
+│                                 work_division_report.html, render_pdf.py
+├── PROJECT_STATUS.md             file-by-file completion status & verification checklist
 ├── tests/test_core.py            offline unit tests (AQI breakpoints, NLP rules)
 ├── data/                         raw + processed data (git-ignored, rebuilt by scripts 01–04)
 └── LICENSE

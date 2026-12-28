@@ -342,10 +342,11 @@ function renderStationHeader(st) {
     return;
   }
   const main = obs.main_pollutant === "pm25" ? "PM2.5" : "ozone";
+  const pillInk = obs.category === "Moderate" ? "#231703" : "#ffffff";
   $("obsBox").innerHTML =
     `<div class="big">${num(obs.aqi)}</div>` +
-    `<span class="pill" style="background:${CAT_COLORS[obs.category] || "#888"}">${esc(obs.category)}</span>` +
-    `<div class="muted">${state.isLive ? "live now · Open-Meteo" : "observed at origin"} · main: ${main}</div>`;
+    `<span class="pill" style="background:${CAT_COLORS[obs.category] || "#888"};color:${pillInk}">${esc(obs.category)}</span>` +
+    `<div class="muted" style="font-size:12.5px;margin-top:5px">${state.isLive ? "live now · Open-Meteo" : "observed at origin"} · main: ${main}</div>`;
 }
 
 function renderMetrics(st, h) {
@@ -391,21 +392,21 @@ function renderChart(st) {
   const x = [firstLabel, ...labels];
   const traces = [];
   const bands = [
-    ["0.9", "90% interval", "rgba(54,95,145,0.16)"],
-    ["0.8", "80% interval", "rgba(54,95,145,0.24)"],
-    ["0.5", "50% interval", "rgba(54,95,145,0.34)"]
+    ["0.9", "90% interval", "rgba(56,189,248,0.10)"],
+    ["0.8", "80% interval", "rgba(56,189,248,0.18)"],
+    ["0.5", "50% interval", "rgba(56,189,248,0.28)"]
   ];
   bands.forEach(([lv, name, color]) => {
     const q = f.intervals[lv];
     traces.push({ x, y: [null, ...q.low], mode: "lines", line: { width: 0 }, hoverinfo: "skip", showlegend: false });
     traces.push({ x, y: [null, ...q.high], mode: "lines", line: { width: 0 }, fill: "tonexty", fillcolor: color, name, hoverinfo: "skip", showlegend: false });
   });
-  traces.push({ x, y: [null, ...f.pm25_aqi], mode: "lines", name: "PM2.5 AQI", line: { color: "#8c564b", width: 1.4, dash: "dot" } });
-  traces.push({ x, y: [null, ...f.ozone_aqi], mode: "lines", name: "Ozone AQI", line: { color: "#9467bd", width: 1.4, dash: "dot" } });
-  traces.push({ x, y: [null, ...f.aqi], mode: "lines", name: "Overall AQI (forecast)", line: { color: "#12355b", width: 2.6 } });
+  traces.push({ x, y: [null, ...f.pm25_aqi], mode: "lines", name: "PM2.5 AQI", line: { color: "#fbbf24", width: 1.4, dash: "dot" } });
+  traces.push({ x, y: [null, ...f.ozone_aqi], mode: "lines", name: "Ozone AQI", line: { color: "#c4b5fd", width: 1.4, dash: "dot" } });
+  traces.push({ x, y: [null, ...f.aqi], mode: "lines", name: "Overall AQI (forecast)", line: { color: "#5eead4", width: 2.8 } });
   traces.push({
     x: labels, y: f.aqi, mode: "markers", name: "AQI category",
-    marker: { size: 9, color: f.aqi_category.map((c) => CAT_COLORS[c] || "#888"), line: { color: "#222", width: 0.8 } },
+    marker: { size: 9, color: f.aqi_category.map((c) => CAT_COLORS[c] || "#888"), line: { color: "#071120", width: 1 } },
     customdata: f.aqi_category,
     hovertemplate: "%{x}: AQI %{y:.0f}<br>%{customdata}<extra></extra>"
   });
@@ -413,18 +414,26 @@ function renderChart(st) {
   if (obs.aqi !== null && obs.aqi !== undefined) {
     traces.push({
       x: [firstLabel], y: [obs.aqi], mode: "markers", name: state.isLive ? "Now (live)" : "At origin (observed)",
-      marker: { size: 11, color: CAT_COLORS[obs.category] || "#888", symbol: "diamond", line: { color: "#111", width: 1.2 } },
+      marker: { size: 12, color: CAT_COLORS[obs.category] || "#888", symbol: "diamond", line: { color: "#f1f5f9", width: 1.4 } },
       hovertemplate: `${firstLabel}: AQI %{y:.0f}<extra></extra>`
     });
   }
   const layout = {
-    margin: { l: 48, r: 14, t: 62, b: 42 },
-    xaxis: { title: { text: "Forecast hour (local Pacific time)", font: { size: 12 } } },
-    yaxis: { title: { text: "AQI", font: { size: 12 } }, rangemode: "tozero" },
-    legend: { orientation: "h", y: 1.16, x: 0, font: { size: 10.5 } },
+    margin: { l: 48, r: 14, t: 64, b: 44 },
+    font: { color: "#cbd5e1", family: "Inter, Segoe UI, system-ui, sans-serif" },
+    xaxis: {
+      title: { text: "Forecast hour (local Pacific time)", font: { size: 12, color: "#b6c7dd" } },
+      tickfont: { color: "#8ea3bd" }, gridcolor: "rgba(148,163,184,0.12)", linecolor: "rgba(148,163,184,0.28)", zerolinecolor: "rgba(148,163,184,0.12)"
+    },
+    yaxis: {
+      title: { text: "AQI", font: { size: 12, color: "#b6c7dd" } }, rangemode: "tozero",
+      tickfont: { color: "#8ea3bd" }, gridcolor: "rgba(148,163,184,0.14)", linecolor: "rgba(148,163,184,0.28)", zerolinecolor: "rgba(148,163,184,0.12)"
+    },
+    legend: { orientation: "h", y: 1.17, x: 0, font: { size: 10.5, color: "#cbd5e1" } },
     hovermode: "x unified",
-    shapes: [{ type: "line", x0: 0, x1: 1, xref: "paper", y0: 100, y1: 100, line: { color: "#d62728", width: 1.2, dash: "dash" } }],
-    annotations: [{ x: 0.995, xref: "paper", y: 100, yref: "y", text: "Unhealthy for sensitive groups (100)", showarrow: false, yshift: -9, xanchor: "right", yanchor: "top", font: { size: 10.5, color: "#d62728" } }],
+    hoverlabel: { bgcolor: "#0f1c30", bordercolor: "#334155", font: { color: "#e8f0fa", size: 12 } },
+    shapes: [{ type: "line", x0: 0, x1: 1, xref: "paper", y0: 100, y1: 100, line: { color: "#fb7185", width: 1.2, dash: "dash" } }],
+    annotations: [{ x: 0.995, xref: "paper", y: 100, yref: "y", text: "Unhealthy for sensitive groups (100)", showarrow: false, yshift: -9, xanchor: "right", yanchor: "top", font: { size: 10.5, color: "#fb7185" } }],
     paper_bgcolor: "rgba(0,0,0,0)",
     plot_bgcolor: "rgba(0,0,0,0)"
   };
@@ -495,7 +504,7 @@ function renderEvaluation() {
       const dev = Math.min(1, Math.abs(c.coverage - lv) / 0.35);
       const hue = 120 * (1 - dev);
       covHtml += `<td title="mean width ${num(c.mean_width, 1)} AQI">` +
-        `<span style="display:inline-block;min-width:46px;padding:2px 5px;border-radius:6px;background:hsl(${hue},70%,86%)">${c.coverage.toFixed(2)}</span></td>`;
+        `<span style="display:inline-block;min-width:48px;padding:3px 6px;border-radius:7px;font-weight:700;color:#0b1626;background:hsl(${hue},68%,80%)">${c.coverage.toFixed(2)}</span></td>`;
     });
     covHtml += `<td>${num(meanWidth, 1)}</td></tr>`;
   });

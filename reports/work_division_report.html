@@ -113,12 +113,12 @@
     </p>
     <div class="team-grid">
       <div class="team-card">
-        <div class="role">Team member · 50% contribution</div>
+        <div class="role">Team member</div>
         <div class="name">Youssef Hany</div>
         <div class="id">ID 221005893</div>
       </div>
       <div class="team-card">
-        <div class="role">Team member · 50% contribution</div>
+        <div class="role">Team member</div>
         <div class="name">Abdelrhman Yasser</div>
         <div class="id">ID 221004349</div>
       </div>
@@ -178,37 +178,37 @@
 <!-- ============================== 2. WORK DIVISION ============================== -->
 <h2 class="page-break">2. Work Division Between the Two Team Members</h2>
 <p>
-  The project was split evenly between the two members (<b>50% / 50%</b>). Each work package has a primary owner who implemented and validated it, while the other member reviewed the outputs and supported integration. Both members co-led reporting and final integration testing.
+  The project was divided equally between the two members. Each work package has a primary owner who implemented and validated it, while the other member reviewed the outputs and supported integration. Both members co-led reporting and final integration testing.
 </p>
 
 <div class="split-bar avoid-break">
-  <div class="a">Youssef Hany — 50%</div>
-  <div class="b">50% — Abdelrhman Yasser</div>
+  <div class="a">Youssef Hany</div>
+  <div class="b">Abdelrhman Yasser</div>
 </div>
 
 <div class="two-col avoid-break" style="margin-bottom:10px">
   <div class="person-box">
-    <h4>Youssef Hany <span class="pct">50%</span></h4>
+    <h4>Youssef Hany</h4>
     <div class="who">ID 221005893 · Data engineering, tabular models, alerts, SHAP, NLP</div>
     <ul>
-      <li><b>Data acquisition &amp; preprocessing (12%):</b> EPA AirData hourly PM2.5/ozone files 2022–2025 + monitor metadata; NASA POWER weather; California filtering, unit conversion, AQI targets; station selection and completeness checks.</li>
-      <li><b>Tabular models &amp; weather ablation (12%):</b> persistence, historical average, linear regression, random forest, XGBoost; with/without weather comparison.</li>
-      <li><b>Unhealthy-air alert classifier (8%):</b> pooled XGBoost classifier, 2024 threshold tuning, 2025 test and event-level evaluation.</li>
-      <li><b>Explainability (4%):</b> TreeSHAP analysis and summary plots for weather-enabled XGBoost.</li>
-      <li><b>NLP assistant &amp; evaluation (8%):</b> intent/location rules, grounded response templates, local Ollama <code>qwen3:4b-instruct</code> prompting, 21-question evaluation set.</li>
-      <li><b>Reporting &amp; integration review (6%):</b> co-lead documentation, cross-review and testing.</li>
+      <li><b>Data acquisition &amp; preprocessing:</b> EPA AirData hourly PM2.5/ozone files 2022–2025 + monitor metadata; NASA POWER weather; California filtering, unit conversion, AQI targets; station selection and completeness checks.</li>
+      <li><b>Tabular models &amp; weather ablation:</b> persistence, historical average, linear regression, random forest, XGBoost; with/without weather comparison.</li>
+      <li><b>Unhealthy-air alert classifier:</b> pooled XGBoost classifier, 2024 threshold tuning, 2025 test and event-level evaluation.</li>
+      <li><b>Explainability:</b> TreeSHAP analysis and summary plots for weather-enabled XGBoost.</li>
+      <li><b>NLP assistant &amp; evaluation:</b> intent/location rules, grounded response templates, local Ollama <code>qwen3:4b-instruct</code> prompting, 21-question evaluation set.</li>
+      <li><b>Reporting &amp; integration review:</b> co-lead documentation, cross-review and testing.</li>
     </ul>
   </div>
   <div class="person-box">
-    <h4>Abdelrhman Yasser <span class="pct">50%</span></h4>
+    <h4>Abdelrhman Yasser</h4>
     <div class="who">ID 221004349 · Features, sequence models, uncertainty, diffusion, deployment</div>
     <ul>
-      <li><b>Feature engineering &amp; evaluation protocol (6%):</b> lags, 24-hour rolling statistics, calendar/weather features, sequence windows, strict 2022–2023 / 2024 / 2025 splits.</li>
-      <li><b>Sequence models &amp; model selection (11%):</b> PyTorch LSTM and compact generic N-BEATS, weather ablation, rank-based model selection.</li>
-      <li><b>Split-conformal uncertainty (7%):</b> 50/80/90% intervals, calibration on 2024 residuals, coverage evaluation on 2025, overall-AQI intervals.</li>
-      <li><b>Conditional DDPM heat maps (11%):</b> South Coast 32×32 grid, conditioned U-Net, residual-over-IDW parameterisation, DDIM sampling, held-out station evaluation.</li>
-      <li><b>Web apps, live pipeline &amp; deployment (9%):</b> Streamlit app, GitHub Pages static dashboard with in-browser chatbox, hourly GitHub Actions workflow using Open-Meteo live data.</li>
-      <li><b>Reporting &amp; integration review (6%):</b> co-lead documentation, cross-review and testing.</li>
+      <li><b>Feature engineering &amp; evaluation protocol:</b> lags, 24-hour rolling statistics, calendar/weather features, sequence windows, strict 2022–2023 / 2024 / 2025 splits.</li>
+      <li><b>Sequence models &amp; model selection:</b> PyTorch LSTM and compact generic N-BEATS, weather ablation, rank-based model selection.</li>
+      <li><b>Split-conformal uncertainty:</b> 50/80/90% intervals, calibration on 2024 residuals, coverage evaluation on 2025, overall-AQI intervals.</li>
+      <li><b>Conditional DDPM heat maps:</b> South Coast 32×32 grid, conditioned U-Net, residual-over-IDW parameterisation, DDIM sampling, held-out station evaluation.</li>
+      <li><b>Web apps, live pipeline &amp; deployment:</b> Streamlit app, GitHub Pages static dashboard with in-browser chatbox, hourly GitHub Actions workflow using Open-Meteo live data.</li>
+      <li><b>Reporting &amp; integration review:</b> co-lead documentation, cross-review and testing.</li>
     </ul>
   </div>
 </div>
@@ -219,28 +219,26 @@
     <tr>
       <th style="width:3%">#</th>
       <th style="width:24%">Work package</th>
-      <th style="width:37%">Key deliverables / artefacts</th>
+      <th style="width:45%">Key deliverables / artefacts</th>
       <th style="width:12%">Lead</th>
       <th style="width:12%">Support &amp; review</th>
-      <th class="num" style="width:8%">Share</th>
     </tr>
   </thead>
   <tbody>
-    <tr><td>1</td><td>Data acquisition &amp; preprocessing</td><td>EPA hourly zips, annual monitor metadata, NASA POWER weather, station selection (15 time-series + 24 South Coast), hourly AQI panel, <code>scripts/01–04</code></td><td>Youssef Hany</td><td>Abdelrhman Yasser</td><td class="num">12%</td></tr>
-    <tr><td>2</td><td>Feature engineering &amp; evaluation protocol</td><td>Lags/rolling/calendar/weather features, sequence windows, 2022–23 / 2024 / 2025 splits, <code>aqf/features.py</code></td><td>Abdelrhman Yasser</td><td>Youssef Hany</td><td class="num">6%</td></tr>
-    <tr><td>3</td><td>Tabular models &amp; weather ablation</td><td>Persistence, historical average, linear regression, random forest, XGBoost; 48 model fits per model family; <code>scripts/05_train_models.py</code></td><td>Youssef Hany</td><td>Abdelrhman Yasser</td><td class="num">12%</td></tr>
-    <tr><td>4</td><td>Sequence models &amp; model selection</td><td>LSTM (hidden 48) and N-BEATS (3 blocks, hidden 128) in PyTorch; weather ablation; selected N-BEATS with weather</td><td>Abdelrhman Yasser</td><td>Youssef Hany</td><td class="num">11%</td></tr>
-    <tr><td>5</td><td>Conformal uncertainty</td><td>Per-horizon residual quantiles from 2024; 50/80/90% intervals for both pollutants and overall AQI; coverage tables</td><td>Abdelrhman Yasser</td><td>Youssef Hany</td><td class="num">7%</td></tr>
-    <tr><td>6</td><td>Unhealthy-air alert classifier</td><td>Pooled XGBoost classifier (3.0M training rows), threshold tuning on 2024, per-hour and event-level 2025 metrics; <code>scripts/06_train_alert.py</code></td><td>Youssef Hany</td><td>Abdelrhman Yasser</td><td class="num">8%</td></tr>
-    <tr><td>7</td><td>SHAP explainability</td><td>TreeSHAP attributions for PM2.5 and ozone XGBoost at horizons +1h and +6h; summary plots and importance table</td><td>Youssef Hany</td><td>Abdelrhman Yasser</td><td class="num">4%</td></tr>
-    <tr><td>8</td><td>Conditional DDPM heat maps</td><td>32×32 South Coast ozone grid, 9-channel conditioning, U-Net (base 24), 2000-step training, DDIM sampling, held-out station evaluation; <code>scripts/08_train_diffusion.py</code></td><td>Abdelrhman Yasser</td><td>Youssef Hany</td><td class="num">11%</td></tr>
-    <tr><td>9</td><td>NLP assistant &amp; evaluation</td><td>Intent/location parser, grounded templates, local Ollama <code>qwen3:4b-instruct</code> answer generation, fallback, 21-question test set; <code>aqf/nlp.py</code>, <code>scripts/10_eval_nlp.py</code></td><td>Youssef Hany</td><td>Abdelrhman Yasser</td><td class="num">8%</td></tr>
-    <tr><td>10</td><td>Web apps, chatbox, live pipeline &amp; deployment</td><td>Streamlit app, GitHub Pages dashboard + JS chatbox, Dockerfile, hourly GitHub Actions live update (<code>scripts/live_update.py</code>, <code>live_models/</code>)</td><td>Abdelrhman Yasser</td><td>Youssef Hany</td><td class="num">9%</td></tr>
-    <tr><td>11</td><td>Reporting, integration testing &amp; review</td><td>README, figures, this report, end-to-end verification of scripts, apps and live workflow</td><td colspan="2">Both (co-leads, 3% each)</td><td class="num">6%</td></tr>
-    <tr class="best"><td colspan="5">Total</td><td class="num">100%</td></tr>
+    <tr><td>1</td><td>Data acquisition &amp; preprocessing</td><td>EPA hourly zips, annual monitor metadata, NASA POWER weather, station selection (15 time-series + 24 South Coast), hourly AQI panel, <code>scripts/01–04</code></td><td>Youssef Hany</td><td>Abdelrhman Yasser</td></tr>
+    <tr><td>2</td><td>Feature engineering &amp; evaluation protocol</td><td>Lags/rolling/calendar/weather features, sequence windows, 2022–23 / 2024 / 2025 splits, <code>aqf/features.py</code></td><td>Abdelrhman Yasser</td><td>Youssef Hany</td></tr>
+    <tr><td>3</td><td>Tabular models &amp; weather ablation</td><td>Persistence, historical average, linear regression, random forest, XGBoost; 48 model fits per model family; <code>scripts/05_train_models.py</code></td><td>Youssef Hany</td><td>Abdelrhman Yasser</td></tr>
+    <tr><td>4</td><td>Sequence models &amp; model selection</td><td>LSTM (hidden 48) and N-BEATS (3 blocks, hidden 128) in PyTorch; weather ablation; selected N-BEATS with weather</td><td>Abdelrhman Yasser</td><td>Youssef Hany</td></tr>
+    <tr><td>5</td><td>Conformal uncertainty</td><td>Per-horizon residual quantiles from 2024; 50/80/90% intervals for both pollutants and overall AQI; coverage tables</td><td>Abdelrhman Yasser</td><td>Youssef Hany</td></tr>
+    <tr><td>6</td><td>Unhealthy-air alert classifier</td><td>Pooled XGBoost classifier (3.0M training rows), threshold tuning on 2024, per-hour and event-level 2025 metrics; <code>scripts/06_train_alert.py</code></td><td>Youssef Hany</td><td>Abdelrhman Yasser</td></tr>
+    <tr><td>7</td><td>SHAP explainability</td><td>TreeSHAP attributions for PM2.5 and ozone XGBoost at horizons +1h and +6h; summary plots and importance table</td><td>Youssef Hany</td><td>Abdelrhman Yasser</td></tr>
+    <tr><td>8</td><td>Conditional DDPM heat maps</td><td>32×32 South Coast ozone grid, 9-channel conditioning, U-Net (base 24), 2000-step training, DDIM sampling, held-out station evaluation; <code>scripts/08_train_diffusion.py</code></td><td>Abdelrhman Yasser</td><td>Youssef Hany</td></tr>
+    <tr><td>9</td><td>NLP assistant &amp; evaluation</td><td>Intent/location parser, grounded templates, local Ollama <code>qwen3:4b-instruct</code> answer generation, fallback, 21-question test set; <code>aqf/nlp.py</code>, <code>scripts/10_eval_nlp.py</code></td><td>Youssef Hany</td><td>Abdelrhman Yasser</td></tr>
+    <tr><td>10</td><td>Web apps, chatbox, live pipeline &amp; deployment</td><td>Streamlit app, GitHub Pages dashboard + JS chatbox, Dockerfile, hourly GitHub Actions live update (<code>scripts/live_update.py</code>, <code>live_models/</code>)</td><td>Abdelrhman Yasser</td><td>Youssef Hany</td></tr>
+    <tr><td>11</td><td>Reporting, integration testing &amp; review</td><td>README, figures, this report, end-to-end verification of scripts, apps and live workflow</td><td colspan="2">Both (co-leads)</td></tr>
   </tbody>
 </table>
-<p class="caption">Youssef Hany: 12 + 12 + 8 + 4 + 8 + 3 + 3 = 50%. Abdelrhman Yasser: 6 + 11 + 7 + 11 + 9 + 3 + 3 = 50%. Shares are indicative effort weights agreed by both members.</p>
+<p class="caption">Each work package has a primary owner and a reviewer; overall effort was divided equally between the two team members and all deliverables were reviewed by both.</p>
 
 <h3>2.2 Project phases</h3>
 <table>
@@ -522,10 +520,10 @@
       <li>The system is deployed end-to-end: a live + historical dashboard with an interactive chatbox on GitHub Pages, an hourly automated live pipeline, and a Streamlit app with local-LLM chat.</li>
     </ul>
     <h3>Contribution statement</h3>
-    <p class="small" style="margin-bottom:4px">We confirm that the work was divided equally between the two team members (50% / 50%) as detailed in Section 2, and that both members reviewed and approved the final system, results and report.</p>
+    <p class="small" style="margin-bottom:4px">We confirm that the work was divided equally between the two team members as detailed in Section 2, and that both members reviewed and approved the final system, results and report.</p>
     <div class="sig">
-      <div><b>Youssef Hany</b><br/>ID 221005893 · 50%</div>
-      <div><b>Abdelrhman Yasser</b><br/>ID 221004349 · 50%</div>
+      <div><b>Youssef Hany</b><br/>ID 221005893</div>
+      <div><b>Abdelrhman Yasser</b><br/>ID 221004349</div>
     </div>
   </div>
 </div>
