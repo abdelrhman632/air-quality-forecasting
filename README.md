@@ -272,7 +272,8 @@ air-quality-forecasting/
 │   └── live_update.py            live dataset builder used locally and by the hourly GitHub Action
 ├── artifacts/                    committed results: forecasts.json, heatmaps.npz, metrics/, figures/
 ├── reports/                      Air_Quality_Forecasting_Report_and_Work_Division.pdf (12 pages),
-│                                 work_division_report.html, render_pdf.py
+│                                 Air_Quality_Forecasting_Presentation.pptx (+ PDF export, 18 slides),
+│                                 make_ppt.py, work_division_report.html, render_pdf.py
 ├── PROJECT_STATUS.md             file-by-file completion status & verification checklist
 ├── tests/test_core.py            offline unit tests (AQI breakpoints, NLP rules)
 ├── data/                         raw + processed data (git-ignored, rebuilt by scripts 01–04)

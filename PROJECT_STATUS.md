@@ -128,6 +128,8 @@ This file records, file by file, what has been completed and where its outputs l
 | File / group | Purpose | Status |
 |---|---|---|
 | `reports/Air_Quality_Forecasting_Report_and_Work_Division.pdf` | 12-page PDF report (project details, results, work division; percentage shares removed from Section 2 per request) — copy also in Downloads | ✅ Complete (updated 28 Dec 2026) |
+| `reports/Air_Quality_Forecasting_Presentation.pptx` (+ `.pdf` export) | 18-slide project presentation (dark theme matching the dashboard): overview, data, features, models, results, intervals, alerts, DDPM, SHAP, chatbox, live dashboard, work division, limitations & conclusion — copy also in Downloads | ✅ Complete (28 Dec 2026) |
+| `reports/make_ppt.py` | python-pptx script that rebuilds the presentation | ✅ Complete |
 | `reports/work_division_report.html` | Editable HTML source of the PDF | ✅ Complete |
 | `reports/render_pdf.py` | Headless Chromium (Playwright) script that renders the HTML to PDF | ✅ Complete |
 | `tests/test_core.py` | Unit tests for AQI breakpoints, categories, NLP intents/rules/location handling | ✅ Complete (5/5 pass) |
