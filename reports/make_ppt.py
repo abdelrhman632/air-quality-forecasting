@@ -5,6 +5,7 @@ Run:    python reports/make_ppt.py
 """
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from PIL import Image
@@ -17,24 +18,50 @@ from pptx.util import Inches, Pt
 ROOT = Path(__file__).resolve().parents[1]
 FIG = ROOT / "artifacts" / "figures"
 OUT = ROOT / "reports" / "Air_Quality_Forecasting_Presentation.pptx"
+ANIM_MANIFEST = ROOT / "reports" / "ppt_anim_manifest.json"
 
 # ---------------------------------------------------------------- palette & constants
-BG = "081120"
-CARD = "0F1E34"
-CARD2 = "0C192B"
-BORDER = "263C5A"
-INK = "EAF1FA"
-MUTED = "93A7C0"
-MINT = "5EEAD4"
-CYAN = "38BDF8"
-AMBER = "FBBF24"
-ROSE = "FB7185"
-GREEN = "34D399"
-PLATE = "F3F6FA"
+BG = "F5F7FB"
+CARD = "FFFFFF"
+CARD2 = "F8FAFC"
+BORDER = "D5DFEA"
+INK = "0F1B2D"
+MUTED = "5D6F86"
+MINT = "0F766E"
+CYAN = "0369A1"
+AMBER = "B45309"
+ROSE = "BE123C"
+GREEN = "15803D"
+PLATE = "FFFFFF"
 DARK_INK = "0B1626"
 FONT = "Segoe UI"
 W, H = 13.333, 7.5
 TOTAL = 18
+
+# ---------------------------------------------------------------- animation registry
+ANIM: list[list[dict]] = []          # one list of steps per slide
+CUR_STEP = None
+
+
+def step(effect="fade", dur=0.35):
+    global CUR_STEP
+    CUR_STEP = {"effect": effect, "dur": dur, "names": []}
+    ANIM[-1].append(CUR_STEP)
+    return CUR_STEP
+
+
+def no_anim():
+    global CUR_STEP
+    CUR_STEP = None
+
+
+def _reg(shape):
+    if CUR_STEP is not None:
+        idx = sum(len(st["names"]) for st in ANIM[-1])
+        name = f"an{len(ANIM) - 1}_{idx}"
+        shape.name = name
+        CUR_STEP["names"].append(name)
+    return shape
 
 
 def rgb(hexstr: str) -> RGBColor:
@@ -62,7 +89,7 @@ def add_rect(slide, l, t, w, h, fill=None, line=None, lw=0.75, shape=MSO_SHAPE.R
             shp.adjustments[0] = radius
         except Exception:
             pass
-    return shp
+    return _reg(shp)
 
 
 def tx(slide, l, t, w, h, text, size=14, color=INK, bold=False, align=PP_ALIGN.LEFT,
@@ -87,7 +114,7 @@ def tx(slide, l, t, w, h, text, size=14, color=INK, bold=False, align=PP_ALIGN.L
         r.font.bold = bold
         r.font.color.rgb = rgb(color)
         r.font.name = font
-    return box
+    return _reg(box)
 
 
 def bullets(slide, l, t, w, h, items, size=12.5, color=INK, bullet_color=MINT, gap=5, spacing=1.06,
@@ -128,7 +155,7 @@ def bullets(slide, l, t, w, h, items, size=12.5, color=INK, bullet_color=MINT, g
             r.font.size = Pt(size)
             r.font.color.rgb = rgb(color)
             r.font.name = FONT
-    return box
+    return _reg(box)
 
 
 def card(slide, l, t, w, h, fill=CARD, line=BORDER, radius=0.055):
@@ -136,6 +163,7 @@ def card(slide, l, t, w, h, fill=CARD, line=BORDER, radius=0.055):
 
 
 def kpi(slide, l, t, w, h, value, label, accent=MINT, fill=CARD, value_size=23, label_size=9.5):
+    step("zoom", 0.3)
     card(slide, l, t, w, h, fill=fill)
     add_rect(slide, l + 0.14, t + 0.13, 0.46, 0.045, fill=accent, radius=0.5)
     tx(slide, l + 0.14, t + 0.24, w - 0.26, 0.48, value, size=value_size, bold=True, color=INK, spacing=0.95)
@@ -144,6 +172,7 @@ def kpi(slide, l, t, w, h, value, label, accent=MINT, fill=CARD, value_size=23, 
 
 
 def picture_fit(slide, path, l, t, w, h, plate=PLATE, plate_line=BORDER, pad=0.08, radius=0.04, no_plate=False):
+    step("fade", 0.4)
     if not no_plate:
         add_rect(slide, l, t, w, h, fill=plate, line=plate_line, radius=radius)
     iw, ih = Image.open(path).size
@@ -155,13 +184,14 @@ def picture_fit(slide, path, l, t, w, h, plate=PLATE, plate_line=BORDER, pad=0.0
     else:
         pw = aw
         ph = pw / ar
-    slide.shapes.add_picture(str(path), Inches(l + (w - pw) / 2), Inches(t + (h - ph) / 2), Inches(pw), Inches(ph))
+    _reg(slide.shapes.add_picture(str(path), Inches(l + (w - pw) / 2), Inches(t + (h - ph) / 2), Inches(pw), Inches(ph)))
 
 
 def add_table(slide, l, t, w, h, data, col_widths=None, font=10.0, header_font=10.0,
-              header_fill="123A56", header_color=INK, cell_color="DCE7F5",
-              row_fills=("0E1D33", "0B1728"), aligns=None, bold_rows=(), highlight_rows=None,
-              highlight_fill="123B3A", highlight_color="E8FBF7", row_h=None):
+              header_fill="0E4F5C", header_color="FFFFFF", cell_color="1F2A3A",
+              row_fills=("FFFFFF", "F1F5F9"), aligns=None, bold_rows=(), highlight_rows=None,
+              highlight_fill="D9F2EC", highlight_color="0B4A44", row_h=None):
+    step("fade", 0.35)
     rows, cols = len(data), len(data[0])
     gt = slide.shapes.add_table(rows, cols, Inches(l), Inches(t), Inches(w), Inches(h))
     table = gt.table
@@ -210,27 +240,33 @@ def add_table(slide, l, t, w, h, data, col_widths=None, font=10.0, header_font=1
                 run.font.color.rgb = rgb(highlight_color)
             else:
                 run.font.color.rgb = rgb(cell_color)
+    _reg(gt)
     return table
 
 
 def base_slide(prs, num, kicker, title):
     slide = prs.slides.add_slide(prs.slide_layouts[6])
+    ANIM.append([])
+    no_anim()
     add_rect(slide, 0, 0, W, H, fill=BG, shape=MSO_SHAPE.RECTANGLE, radius=None)
     # subtle decorative glow shapes (left/right edges)
-    add_rect(slide, W - 2.6, -1.4, 4.2, 4.2, fill="0B1D33", shape=MSO_SHAPE.OVAL, radius=None)
-    add_rect(slide, -1.8, H - 2.2, 3.6, 3.6, fill="0A1A2E", shape=MSO_SHAPE.OVAL, radius=None)
+    add_rect(slide, W - 2.6, -1.4, 4.2, 4.2, fill="EDF4F9", shape=MSO_SHAPE.OVAL, radius=None)
+    add_rect(slide, -1.8, H - 2.2, 3.6, 3.6, fill="E9F3F0", shape=MSO_SHAPE.OVAL, radius=None)
     # header
+    step("fade", 0.3)
     tx(slide, 0.65, 0.36, 8.0, 0.28, kicker.upper(), size=9.5, bold=True, color=MINT)
     tx(slide, 0.65, 0.62, 11.9, 0.62, title, size=26, bold=True, color=INK, spacing=0.98)
     add_rect(slide, 0.65, 1.3, 12.03, 0.018, fill=BORDER, shape=MSO_SHAPE.RECTANGLE, radius=None)
     add_rect(slide, 0.65, 1.3, 1.2, 0.035, fill=MINT, shape=MSO_SHAPE.RECTANGLE, radius=None)
     # footer
+    no_anim()
     tx(slide, 0.65, 7.12, 8.5, 0.25, "12-Hour+ Air Quality Forecasting  ·  Youssef Hany & Abdelrhman Yasser", size=8.5, color=MUTED)
     tx(slide, 10.6, 7.12, 2.08, 0.25, f"{num:02d} / {TOTAL:02d}", size=8.5, color=MUTED, align=PP_ALIGN.RIGHT)
     return slide
 
 
 def card_block(slide, l, t, w, h, title, items, title_color=INK, size=12.0, gap=5, bullet_color=MINT, title_size=14.5):
+    step("fade", 0.35)
     card(slide, l, t, w, h)
     tx(slide, l + 0.2, t + 0.14, w - 0.4, 0.34, title, size=title_size, bold=True, color=title_color)
     bullets(slide, l + 0.2, t + 0.56, w - 0.4, h - 0.68, items, size=size, gap=gap, bullet_color=bullet_color)
@@ -243,27 +279,34 @@ prs.slide_height = Inches(H)
 
 # ------------------------------------------------------------------ 01 COVER
 s = prs.slides.add_slide(prs.slide_layouts[6])
+ANIM.append([])
+no_anim()
 add_rect(s, 0, 0, W, H, fill=BG, shape=MSO_SHAPE.RECTANGLE, radius=None)
-add_rect(s, 8.3, -2.2, 7.4, 7.4, fill="0B2136", shape=MSO_SHAPE.OVAL, radius=None)
-add_rect(s, 10.1, 1.1, 4.8, 4.8, fill="0D2940", shape=MSO_SHAPE.OVAL, radius=None)
-add_rect(s, 9.6, 0.9, 2.6, 2.6, fill=None, line=MINT, lw=1.2, shape=MSO_SHAPE.OVAL, radius=None)
+add_rect(s, 8.3, -2.2, 7.4, 7.4, fill="E2F1EE", shape=MSO_SHAPE.OVAL, radius=None)
+add_rect(s, 10.1, 1.1, 4.8, 4.8, fill="E3EEFA", shape=MSO_SHAPE.OVAL, radius=None)
+add_rect(s, 9.6, 0.9, 2.6, 2.6, fill=None, line="7CC9BF", lw=1.4, shape=MSO_SHAPE.OVAL, radius=None)
 add_rect(s, 0, 0, W, 0.08, fill=MINT, shape=MSO_SHAPE.RECTANGLE, radius=None)
+step("fade", 0.3)
 tx(s, 0.8, 0.75, 8.5, 0.3, "PREDICTIVE ANALYTICS  ·  COURSE PROJECT PRESENTATION", size=10.5, bold=True, color=MINT)
+step("fade", 0.45)
 tx(s, 0.8, 1.3, 10.8, 1.9, "12-Hour+ Air Quality\nForecasting", size=46, bold=True, color=INK, spacing=0.98, after=0)
+step("fade", 0.4)
 tx(s, 0.8, 3.35, 10.4, 0.9,
    "California case study — seven forecasting models, calibrated uncertainty, unhealthy-air alerts, conditional diffusion heat maps, a grounded assistant and a live dashboard",
-   size=15.5, color="B8C9DF", spacing=1.12)
+   size=15.5, color="3F536B", spacing=1.12)
 # team cards
+step("zoom", 0.35)
 for i, (name, sid, role) in enumerate(
     [("Youssef Hany", "221005893", "Data · tabular models · alerts · SHAP · NLP"),
      ("Abdelrhman Yasser", "221004349", "Features · LSTM/N-BEATS · conformal · DDPM · live apps")]):
     l = 0.8 + i * 4.25
-    card(s, l, 4.55, 4.0, 1.2, fill="0E2038", line=BORDER)
+    card(s, l, 4.55, 4.0, 1.2, fill="FFFFFF", line=BORDER)
     tx(s, l + 0.2, 4.66, 3.6, 0.3, "TEAM MEMBER", size=8.5, bold=True, color=AMBER)
     tx(s, l + 0.2, 4.93, 3.6, 0.36, name, size=17, bold=True, color=INK)
     tx(s, l + 0.2, 5.29, 3.6, 0.2, f"ID {sid}", size=10.5, color=MINT)
     tx(s, l + 0.2, 5.47, 3.7, 0.2, role, size=8.5, color=MUTED)
 # bottom links
+step("fade", 0.3)
 add_rect(s, 0.8, 6.15, 11.7, 0.018, fill=BORDER, shape=MSO_SHAPE.RECTANGLE, radius=None)
 tx(s, 0.8, 6.3, 8.0, 0.28, "Live dashboard: abdelrhman632.github.io/air-quality-forecasting", size=10.5, color=MINT)
 tx(s, 0.8, 6.62, 8.0, 0.28, "GitHub: github.com/abdelrhman632/air-quality-forecasting", size=10.5, color=MUTED)
@@ -310,7 +353,8 @@ card_block(s, 6.72, 1.6, 5.96, 3.85, "Objectives (from the proposal)", [
     "Add an unhealthy-air alert model, SHAP explanations and a conditional diffusion heat map.",
     "Build an NLP assistant and an interactive map dashboard for users.",
 ], size=11.6, gap=5)
-card(s, 0.65, 5.68, 12.03, 1.15, fill="0C1B30")
+step("fade", 0.35)
+card(s, 0.65, 5.68, 12.03, 1.15, fill="EAF2F7")
 tx(s, 0.85, 5.79, 3.2, 0.3, "DELIVERED SYSTEM", size=9.5, bold=True, color=AMBER)
 tx(s, 0.85, 6.08, 11.6, 0.62,
    "Live + historical GitHub Pages dashboard   ·   In-browser chatbox   ·   Streamlit app + Dockerfile   ·   Hourly live pipeline   ·   Reproducible pipeline (13 scripts, 10 modules)   ·   PDF report + work division",
@@ -336,6 +380,7 @@ add_table(s, 8.35, 4.42, 4.33, 1.62, [
     ["Calibration", "2024", "Conformal quantiles + alert threshold"],
     ["Test", "2025", "Held-out evaluation"],
 ], col_widths=[1.18, 1.05, 2.1], font=9.2, header_font=9.2, row_h=[0.3, 0.3, 0.44, 0.3])
+step("fade", 0.35)
 card(s, 0.65, 4.78, 7.45, 2.05)
 tx(s, 0.85, 4.9, 7.05, 0.3, "STATIONS & AQI TARGET", size=9.5, bold=True, color=MINT)
 bullets(s, 0.85, 5.22, 7.05, 1.55, [
@@ -368,7 +413,8 @@ card_block(s, 8.83, 1.6, 3.85, 4.05, "Evaluation protocol", [
     ("Weather ablation:", " every learned model trained twice — with and without weather features."),
     ("Metrics:", " MAE / RMSE per horizon, averaged over horizons 1–12; AQI points."),
 ], size=11.2, gap=5, bullet_color=AMBER)
-card(s, 0.65, 5.85, 12.03, 0.98, fill="0C1B30")
+step("fade", 0.35)
+card(s, 0.65, 5.85, 12.03, 0.98, fill="EAF2F7")
 tx(s, 0.85, 5.97, 11.6, 0.3, "TARGET DEFINITION", size=9.5, bold=True, color=MINT)
 tx(s, 0.85, 6.26, 11.6, 0.5,
    "PM2.5 AQI and ozone AQI sub-indices are computed with official EPA breakpoints (2024 revision); overall AQI = max(sub-indices); main pollutant = argmax. All errors in this deck are on the held-out 2025 test year.",
@@ -424,6 +470,7 @@ add_table(s, 0.65, 1.62, 8.05, 3.4, [
     ["LSTM", "10.41", "10.89", "−0.47", "5.66", "6.39", "−0.73"],
     ["N-BEATS", "10.31", "10.82", "−0.52", "5.46", "6.03", "−0.57"],
 ], col_widths=[1.85, 1.08, 1.2, 0.72, 1.08, 1.2, 0.72], font=10.3, header_font=9.6, aligns=[PP_ALIGN.LEFT] + [PP_ALIGN.RIGHT] * 6, row_h=[0.52, 0.5, 0.5, 0.5, 0.5, 0.5])
+step("fade", 0.3)
 tx(s, 0.65, 5.18, 8.05, 1.55, [
     "The table shows mean test MAE with weather → without weather (2025 test year). Negative Δ means the weather-enabled model has lower error.",
     "Every learned model improves on both pollutants when weather is included.",
@@ -539,8 +586,9 @@ card_block(s, 0.65, 1.6, 6.35, 4.15, "How it works", [
     ("Visible reasoning:", " shows step-by-step thinking (“Understanding… → intent → location → retrieving forecast + checks → composing…”) then types the answer."),
     ("Engines:", " in-browser JS grounded templates (no API key, static site); Streamlit app adds local Ollama qwen3:4b-instruct with template fallback."),
 ], size=10.6, gap=5)
-picture_fit(s, FIG / "ppt_chat.png", 7.25, 1.6, 5.43, 3.35, plate="0A1424", pad=0.05)
-card(s, 0.65, 5.95, 12.03, 0.95, fill="0C1B30")
+picture_fit(s, FIG / "ppt_chat.png", 7.25, 1.6, 5.43, 3.35, plate="0B1627", pad=0.05)
+step("fade", 0.35)
+card(s, 0.65, 5.95, 12.03, 0.95, fill="EAF2F7")
 tx(s, 0.85, 6.05, 11.6, 0.28, "EVALUATION — 21 LABELLED QUESTIONS", size=9.5, bold=True, color=AMBER)
 tx(s, 0.85, 6.34, 11.6, 0.45,
    "Local-LLM pipeline: intent 100% · location/status 100% · grounded answer checks 100% (21/21)   |   Template fallback (same logic as static chatbox): 100% across all checks (21/21).",
@@ -556,8 +604,9 @@ card_block(s, 0.65, 1.6, 5.85, 4.3, "GitHub Pages dashboard", [
     ("Heat map overlay:", " auto-shows only for South Coast stations; feathered turbo field, region label, dynamic colorbar with hour."),
     ("Chatbox:", " interactive, thinks in visible steps, answers from the active forecast; no stored Q&A."),
 ], size=10.6, gap=4)
-picture_fit(s, FIG / "static_live_screenshot.png", 6.72, 1.6, 5.96, 4.3, plate="0A1424", pad=0.05)
-card(s, 0.65, 6.08, 12.03, 0.85, fill="0C1B30")
+picture_fit(s, FIG / "static_live_screenshot.png", 6.72, 1.6, 5.96, 4.3, plate="0B1627", pad=0.05)
+step("fade", 0.35)
+card(s, 0.65, 6.08, 12.03, 0.85, fill="EAF2F7")
 tx(s, 0.85, 6.17, 11.6, 0.28, "HOURLY LIVE PIPELINE  ·  .github/workflows/live-update.yml", size=9.5, bold=True, color=MINT)
 tx(s, 0.85, 6.44, 11.6, 0.4,
    "Open-Meteo Air Quality + Weather APIs  →  scripts/live_update.py  →  N-BEATS · alert XGBoost · region XGBoost · DDPM (live_models/)  →  docs/data/live*  →  GitHub Pages redeploy",
@@ -565,6 +614,7 @@ tx(s, 0.85, 6.44, 11.6, 0.4,
 
 # ------------------------------------------------------------------ 16 WORK DIVISION
 s = base_slide(prs, 16, "Teamwork", "Work division — equal contribution")
+step("fade", 0.35)
 card(s, 0.65, 1.6, 5.9, 4.55)
 tx(s, 0.87, 1.78, 5.5, 0.26, "PRIMARY OWNER", size=9.0, bold=True, color=AMBER)
 tx(s, 0.87, 2.08, 5.5, 0.36, "Youssef Hany", size=20, bold=True, color=INK)
@@ -575,6 +625,7 @@ bullets(s, 0.87, 2.9, 5.45, 3.1, [
     ("Unhealthy-air alert classifier:", " training, threshold tuning, event-level evaluation."),
     ("SHAP explainability & NLP assistant:", " TreeSHAP, intent/location rules, grounded templates, local LLM evaluation."),
 ], size=11.7, gap=11)
+step("fade", 0.35)
 card(s, 6.78, 1.6, 5.9, 4.55)
 tx(s, 7.0, 1.78, 5.5, 0.26, "PRIMARY OWNER", size=9.0, bold=True, color=AMBER)
 tx(s, 7.0, 2.08, 5.5, 0.36, "Abdelrhman Yasser", size=20, bold=True, color=INK)
@@ -585,7 +636,8 @@ bullets(s, 7.0, 2.9, 5.45, 3.1, [
     ("Conformal uncertainty & DDPM:", " 50/80/90% intervals, conditional diffusion model, held-out evaluation."),
     ("Web apps, chatbox, live pipeline & deployment:", " GitHub Pages dashboard, Streamlit app, hourly GitHub Actions workflow."),
 ], size=11.7, gap=11, bullet_color=CYAN)
-card(s, 0.65, 6.33, 12.03, 0.62, fill="0C1B30")
+step("fade", 0.35)
+card(s, 0.65, 6.33, 12.03, 0.62, fill="EAF2F7")
 tx(s, 0.85, 6.48, 11.6, 0.32,
    "Shared: reporting, integration testing and cross-review — each work package has a primary owner and is reviewed by the other member. Overall effort divided equally.",
    size=10.5, color=INK)
@@ -611,13 +663,19 @@ card_block(s, 6.95, 1.6, 5.73, 4.95, "Conclusions", [
 
 # ------------------------------------------------------------------ 18 THANK YOU
 s = prs.slides.add_slide(prs.slide_layouts[6])
+ANIM.append([])
+no_anim()
 add_rect(s, 0, 0, W, H, fill=BG, shape=MSO_SHAPE.RECTANGLE, radius=None)
-add_rect(s, 8.2, -2.4, 7.6, 7.6, fill="0B2136", shape=MSO_SHAPE.OVAL, radius=None)
-add_rect(s, 10.0, 1.0, 5.0, 5.0, fill="0D2940", shape=MSO_SHAPE.OVAL, radius=None)
+add_rect(s, 8.2, -2.4, 7.6, 7.6, fill="E2F1EE", shape=MSO_SHAPE.OVAL, radius=None)
+add_rect(s, 10.0, 1.0, 5.0, 5.0, fill="E3EEFA", shape=MSO_SHAPE.OVAL, radius=None)
 add_rect(s, 0, 0, W, 0.08, fill=MINT, shape=MSO_SHAPE.RECTANGLE, radius=None)
+step("fade", 0.3)
 tx(s, 0.8, 1.15, 9.0, 0.3, "PREDICTIVE ANALYTICS · COURSE PROJECT", size=10.5, bold=True, color=MINT)
+step("zoom", 0.45)
 tx(s, 0.8, 1.7, 10.5, 1.3, "Thank you", size=58, bold=True, color=INK, spacing=0.95)
-tx(s, 0.8, 3.15, 10.2, 0.5, "Questions & discussion", size=19, color="B8C9DF")
+step("fade", 0.35)
+tx(s, 0.8, 3.15, 10.2, 0.5, "Questions & discussion", size=19, color="3F536B")
+step("fade", 0.35)
 card(s, 0.8, 4.15, 3.75, 1.55)
 tx(s, 0.98, 4.3, 3.4, 0.26, "LIVE DASHBOARD", size=8.8, bold=True, color=AMBER)
 tx(s, 0.98, 4.62, 3.45, 0.5, "abdelrhman632.github.io/\nair-quality-forecasting", size=12.5, bold=True, color=MINT, spacing=1.05)
@@ -627,9 +685,12 @@ tx(s, 4.96, 4.62, 3.45, 0.5, "github.com/abdelrhman632/\nair-quality-forecasting
 card(s, 8.76, 4.15, 3.75, 1.55)
 tx(s, 8.94, 4.3, 3.4, 0.26, "REPORT", size=8.8, bold=True, color=AMBER)
 tx(s, 8.94, 4.6, 3.45, 0.55, "reports/\nAir_Quality_Forecasting_Report_and\n_Work_Division.pdf", size=9.6, bold=True, color=INK, spacing=1.05)
+step("fade", 0.3)
 tx(s, 0.8, 6.25, 10.0, 0.35, "Youssef Hany (221005893)   ·   Abdelrhman Yasser (221004349)", size=13, color=INK)
 tx(s, 0.8, 6.65, 10.0, 0.3, "Predictive Analytics · 25 December 2026 · California, USA", size=10, color=MUTED)
 
 OUT.parent.mkdir(parents=True, exist_ok=True)
 prs.save(OUT)
-print("Saved", OUT, OUT.stat().st_size // 1024, "KB", "slides:", len(prs.slides))
+with open(ANIM_MANIFEST, "w", encoding="utf-8") as fh:
+    json.dump({"slides": [{"steps": steps} for steps in ANIM]}, fh)
+print("Saved", OUT, OUT.stat().st_size // 1024, "KB", "slides:", len(prs.slides), "| anim steps:", sum(len(x) for x in ANIM))
