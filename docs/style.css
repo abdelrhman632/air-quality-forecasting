@@ -146,7 +146,20 @@ code {
 .leaflet-container { font-family: inherit; }
 .legend { display: flex; flex-wrap: wrap; gap: 7px 14px; margin: 11px 4px 0; font-size: 12.5px; color: #b9c9dd; }
 .legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.06); }
-.legend .tri { display: inline-block; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 9px solid #a78bfa; margin-right: 6px; }
+.legend .tri { display: inline-block; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 9px solid #5eead4; margin-right: 6px; }
+.heat-legend { margin: 10px 4px 0; padding: 10px 12px 9px; border: 1px solid var(--line); border-radius: 12px; background: rgba(8, 18, 33, 0.78); }
+.heat-legend-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-bottom: 7px; }
+.heat-legend-head strong { color: #e8f0fa; font-size: 12.5px; font-weight: 600; }
+.heat-bar { height: 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.18); }
+.heat-bar.turbo { background: linear-gradient(90deg, #30123b, #4145ab, #4675ed, #39a2fc, #1bcfd4, #24eca6, #61fc6c, #a4fc3b, #d1e834, #f3c63a, #fe9b2d, #f36315, #d93806, #b11901, #7a0402); }
+.heat-bar.magma { background: linear-gradient(90deg, #0d0887, #46039f, #7201a8, #9c179e, #bd3786, #d8576b, #ed7953, #fb9f3a, #fdca26, #f0f921); }
+.heat-ticks { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 4px; }
+.region-label-wrap { background: transparent; border: 0; }
+.map-region-label {
+  display: inline-block; transform: translate(8px, -155%); background: rgba(6, 12, 23, 0.88);
+  border: 1px solid rgba(94, 234, 212, 0.5); color: #e8f0fa; font-size: 11px; font-weight: 600;
+  padding: 3px 9px; border-radius: 999px; white-space: nowrap; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+}
 
 .panel-col { min-width: 0; }
 .station-head { display: flex; justify-content: space-between; gap: 14px; align-items: flex-start; }

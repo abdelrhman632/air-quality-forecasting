@@ -19,22 +19,33 @@
     "Sacramento": ["t street", "sacramento 1309 t street"],
     "San Diego": ["sherman elementary"]
   };
-  const NON_PLACE_WORDS = new Set([
-    "today", "tonight", "tomorrow", "now", "the", "this", "that", "it", "my", "me", "a", "an",
-    "morning", "afternoon", "evening", "night", "next", "coming", "later", "noon", "midnight",
-    "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
-    "january", "february", "march", "april", "may", "june", "july", "august", "september",
-    "october", "november", "december", "pacific", "pst", "pdt", "california", "ca", "usa",
-    "outdoor", "outside", "exercise", "running", "work", "school", "home", "here", "there",
-    "aqi", "pm2.5", "pm25", "pm10", "ozone", "o3", "no2", "so2", "co", "air", "quality",
-    "forecast", "weather", "unhealthy", "moderate", "good", "sensitive", "groups", "alert"
-  ]);
-  const UNKNOWN_IGNORE = new Set([
-    "i", "i'm", "im", "aqi", "pm2.5", "pm25", "pm10", "ozone", "o3", "no2", "so2", "co", "california", "usa",
-    "pacific", "pst", "pdt", "today", "tonight", "tomorrow", "monday", "tuesday", "wednesday", "thursday",
-    "friday", "saturday", "sunday", "january", "february", "march", "april", "may", "june", "july",
-    "august", "september", "october", "november", "december", "please", "should", "will", "when", "what",
-    "where", "which", "how", "is", "are", "can", "could", "do", "does", "did", "the", "tell", "show", "give"
+  /* Words that are not place names: question/answer vocabulary, time words, generic locations. */
+  const QUESTION_STOP = new Set([
+    "a", "about", "after", "afternoon", "air", "airport", "alert", "alerts", "am", "an", "and", "any", "aqi", "are",
+    "arena", "around", "as", "at", "be", "became", "become", "bed", "beach", "best", "between", "bike", "breathing",
+    "bro", "building", "but", "by", "ca", "cafe", "california", "campus", "can", "car", "check", "city", "clean",
+    "cleanest", "co", "coast", "come", "coming", "commute", "cool", "could", "countryside", "current", "currently",
+    "danger", "day", "days", "did", "do", "does", "downtown", "driver", "driving", "dude", "during", "evening", "ever",
+    "every", "exercise", "explain", "far", "field", "fields", "find", "fine", "for", "forecast", "from", "garden",
+    "get", "give", "go", "going", "good", "great", "group", "groups", "gym", "hazard", "healthy", "help", "here", "hey",
+    "hi", "high", "highest", "hike", "hiking", "home", "hospital", "hour", "hours", "house", "how", "howdy", "humidity",
+    "i", "if", "im", "in", "index", "indoors", "inside", "into", "is", "it", "its", "jog", "jogging", "know", "lake",
+    "last", "late", "later", "latest", "level", "library", "like", "lol", "low", "main", "mall", "man", "mask", "masks",
+    "max", "maximum", "me", "midnight", "minimum", "minute", "minutes", "moderate", "monday", "month", "morning",
+    "mountain", "mountains", "museum", "my", "nature", "near", "need", "never", "next", "nice", "night", "no",
+    "no2", "noon", "not", "now", "o3", "observed", "ocean", "of", "office", "ok", "okay", "on", "onto", "or", "out",
+    "outdoor", "outside", "over", "ozone", "park", "peak", "picnic", "ping", "please", "pm", "pm10", "pm25", "pollutant",
+    "pollutants", "pollution", "pool", "poor", "quality", "question", "rain", "range", "reading", "reliable", "restaurant", "right",
+    "risk", "road", "run", "running", "safe", "safety", "saturday", "say", "school", "sea", "see", "sensitive", "shop",
+    "should", "show", "sleep", "so2", "some", "spike", "sport", "sports", "stadium", "station", "stay", "still", "store",
+    "street", "sun", "sup", "tell", "temperature", "test", "testing", "than", "thank", "thanks", "that", "the", "their",
+    "them", "then", "there", "these", "they", "this", "those", "time", "to", "today", "tomorrow", "tonight", "town",
+    "trail", "trails", "trust", "tuesday", "uncertain", "uncertainty", "under", "unhealthy", "up", "usa", "value", "very",
+    "village", "walk", "walking", "want", "warning", "was", "way", "we", "wear", "weather", "wednesday", "week",
+    "weekend", "well", "were", "what", "whats", "when", "where", "which", "who", "why", "will", "wind", "window", "with",
+    "within", "won", "wont", "work", "worried", "worry", "worse", "worst", "would", "yo", "you", "your",
+    "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november",
+    "december", "friday", "pacific", "pst", "pdt"
   ]);
   const INTENT_RULES = [
     ["best_time", ["best time", "good time", "cleanest", "when should i", "when to go", "when can i", "go outside",
@@ -107,26 +118,38 @@
     return aliases.some(([a]) => new RegExp("\\b" + escapeRegExp(a) + "\\b").test(n));
   }
 
-  function detectUnknownPlace(text, aliases) {
-    const prep = /\b(?:in|at|near|around|for|from|about)\s+([A-Z][A-Za-z.'-]+(?:\s+[A-Z][A-Za-z.'-]+)*)/g;
+  function titleCasePhrase(phrase) {
+    return phrase.split(/\s+/).map((w) => (w ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join(" ");
+  }
+
+  /* Extract an out-of-coverage place typed in any casing (e.g. "in cairo egypt", "caitro", bare "cairo"). */
+  function extractPlaceCandidate(text, aliases) {
+    // 1) place-like phrase after a preposition (case-insensitive)
+    const prep = /\b(?:in|at|near|around|for|from|about|inside|within|to|into)\s+([A-Za-z][A-Za-z.'-]*(?:\s+[A-Za-z][A-Za-z.'-]*){0,4})/gi;
     let m;
     while ((m = prep.exec(text)) !== null) {
-      const phrase = m[1].trim();
-      const n = norm(phrase).trim();
-      const first = n.split(/\s+/)[0] || "";
-      if (!n || NON_PLACE_WORDS.has(first)) continue;
-      if (isKnownAlias(phrase, aliases)) continue;
-      return phrase;
+      const tokens = m[1].split(/\s+/).map((w) => w.replace(/[.'-]+$/, "").trim()).filter(Boolean);
+      const phrase = [];
+      for (const rawTok of tokens) {
+        const low = rawTok.toLowerCase();
+        if (/^\d/.test(low)) { if (phrase.length) break; else continue; }
+        if (QUESTION_STOP.has(low)) { if (phrase.length) break; else continue; }
+        if (isKnownAlias(rawTok, aliases)) { if (phrase.length) break; else continue; }
+        phrase.push(rawTok);
+        if (phrase.length >= 3) break;
+      }
+      if (phrase.length) return phrase.join(" ");
     }
-    const cap = /\b[A-Z][A-Za-z.'-]+\b/g;
-    while ((m = cap.exec(text)) !== null) {
-      if (m.index === 0) continue;
-      const low = norm(m[0]).trim();
-      if (!low || UNKNOWN_IGNORE.has(low) || NON_PLACE_WORDS.has(low)) continue;
-      if (isKnownAlias(m[0], aliases)) continue;
-      return m[0];
-    }
+    // 2) bare unknown place: content words left after removing question/stop words (e.g. just "cairo" or "cairo egypt")
+    const tokens = norm(text).split(/\s+/).filter(Boolean);
+    const remaining = tokens.filter((w) => !QUESTION_STOP.has(w) && !/^\d+$/.test(w) && !isKnownAlias(w, aliases));
+    if (remaining.length) return remaining.slice(0, 3).join(" ");
     return null;
+  }
+
+  function detectUnknownPlace(text, aliases) {
+    const raw = extractPlaceCandidate(text, aliases);
+    return raw ? titleCasePhrase(raw) : null;
   }
 
   function extractIntentLocation(question, forecasts, defaultStationId) {
@@ -226,7 +249,7 @@
 
   function unavailableAnswer(status, locationText, forecasts) {
     if (status === "unavailable_location") {
-      return `I don't have a forecast for ${locationText || "that location"}. Forecasts are available for: ${forecastCities(forecasts).join(", ")}.`;
+      return `I don't have a forecast for ${locationText || "that location"}. This dashboard covers 15 California stations only: ${forecastCities(forecasts).join(", ")}.`;
     }
     return `Which location do you mean? I have forecasts for: ${forecastCities(forecasts).join(", ")}.`;
   }

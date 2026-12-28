@@ -36,11 +36,17 @@ FIGURES_TO_COPY = [
     "heatmap_forecast_example.png",
 ]
 
-def rgba_layer(field: np.ndarray, vmax: float, cmap_name: str, alpha: float = 0.62, upscale: int = 8) -> Image.Image:
+def rgba_layer(field: np.ndarray, vmax: float, cmap_name: str, alpha: float = 0.72, upscale: int = 8, feather: float = 3.0) -> Image.Image:
+    """Colour-map a south-to-north grid with soft (feathered) edges so the overlay reads as a field, not a box."""
     cmap = colormaps[cmap_name]
     norm = np.clip(field / max(vmax, 1e-6), 0.0, 1.0)
     rgba = (cmap(norm) * 255).astype(np.uint8)
-    rgba[..., 3] = int(alpha * 255)
+    g = field.shape[0]
+    rr, cc = np.mgrid[0:g, 0:g]
+    edge = np.minimum.reduce([rr, cc, g - 1 - rr, g - 1 - cc]).astype(np.float32)
+    edge_alpha = np.clip(edge / max(feather, 1e-6), 0.0, 1.0)
+    edge_alpha = edge_alpha * edge_alpha * (3.0 - 2.0 * edge_alpha)  # smoothstep
+    rgba[..., 3] = (alpha * edge_alpha * 255).astype(np.uint8)
     img = Image.fromarray(rgba, mode="RGBA").transpose(Image.FLIP_TOP_BOTTOM)  # top row = north
     if upscale > 1:
         img = img.resize((img.width * upscale, img.height * upscale), Image.BICUBIC)
@@ -53,7 +59,7 @@ def build_heatmaps(forecasts: dict) -> dict:
     vmax_mean = 90.0
     vmax_std = max(6.0, float(std.max()))
     for h in range(mean.shape[0]):
-        rgba_layer(mean[h], vmax_mean, "YlOrRd").save(DATA_DIR / f"heatmap_mean_h{h + 1:02d}.png")
+        rgba_layer(mean[h], vmax_mean, "turbo").save(DATA_DIR / f"heatmap_mean_h{h + 1:02d}.png")
         rgba_layer(std[h], vmax_std, "magma").save(DATA_DIR / f"heatmap_std_h{h + 1:02d}.png")
     meta = {
         "bbox": [float(v) for v in hm["bbox"]],  # lat_min, lat_max, lon_min, lon_max

@@ -63,10 +63,11 @@
         <input type="range" id="hourSlider" min="1" max="12" value="1" step="1" />
       </div>
       <div class="control">
-        <label for="overlaySelect">Heat-map overlay (South Coast ozone)</label>
+        <label for="overlaySelect">Ozone heat-map overlay</label>
         <select id="overlaySelect">
-          <option value="mean">Mean ozone AQI (DDPM)</option>
-          <option value="std">Uncertainty (DDPM std)</option>
+          <option value="auto">Auto — show for South Coast stations</option>
+          <option value="mean">Always show — ozone AQI (DDPM mean)</option>
+          <option value="std">Always show — uncertainty (DDPM std)</option>
           <option value="off">Off</option>
         </select>
       </div>
@@ -76,6 +77,7 @@
       <div class="map-col card">
         <div id="map"></div>
         <div class="legend" id="legend"></div>
+        <div id="heatLegend" class="heat-legend" style="display:none"></div>
         <p class="hint" id="mapHint"></p>
       </div>
       <div class="panel-col">
@@ -195,7 +197,7 @@
           <li><b>Uncertainty:</b> split-conformal prediction intervals (50% / 80% / 90%) calibrated on 2024 and evaluated on 2025.</li>
           <li><b>Alerts:</b> separate XGBoost classifier for P(overall AQI &gt; 100 at hour t+h), threshold tuned on 2024.</li>
           <li><b>Explainability:</b> exact TreeSHAP attributions for weather-enabled XGBoost models.</li>
-          <li><b>Heat map:</b> conditional DDPM (small U-Net on a 32×32 grid) generating South Coast ozone fields; multiple samples give spatial uncertainty.</li>
+          <li><b>Heat map:</b> conditional DDPM (small U-Net on a 32×32 grid) generating South Coast ozone fields; multiple samples give spatial uncertainty. The overlay covers only the 24-station South Coast ozone network (lat 33.55–34.45, lon −118.75…−116.75) and is independent of the selected station — in <i>Auto</i> mode it appears for South Coast stations and hides for stations outside the region. Colors update with the selected forecast hour and mode; a color scale is shown under the map.</li>
           <li><b>NLP assistant:</b> this page's chatbox resolves intent/location in your browser and composes answers from the active forecast after a visible reasoning trace; the Streamlit app adds a local Ollama <code>qwen3:4b-instruct</code> model.</li>
           <li><b>Interactive app:</b> Streamlit demo (<code>app.py</code>) with clickable map, chart, chat and evaluation dashboard; Dockerfile included for deployment.</li>
         </ul>

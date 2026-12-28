@@ -145,7 +145,8 @@ This file records, file by file, what has been completed and where its outputs l
 | GitHub Pages site | HTTP 200; live mode, historical mode, map, chart, chatbox verified | 28 Dec 2026 |
 | Hourly live GitHub Action | Succeeded on dispatch and continues on schedule (multiple commits: `f2de895` 2026-12-28 09:49 UTC, `e8863ab` 02:10 UTC, `0bfcce0` 27 Dec 21:28 UTC, …) | 28 Dec 2026 |
 | Live Open-Meteo refresh in browser | 200 response; observed now values update on page load | 28 Dec 2026 |
-| Chatbox behaviour | Thinking trace appears in steps (~1.5 s) then answer types out (~1 s); dynamic answers for live (e.g., Fresno now 51 → peak 65 at 2 AM) and historical modes; unavailable places handled | 28 Dec 2026 |
+| Chatbox behaviour | Thinking trace appears in steps (~1.5 s) then answer types out (~1 s); dynamic answers for live and historical modes; out-of-coverage places handled in any casing (e.g., “caitro”, “cairo”, “cairo egypt”, bare “cairo” → “I don't have a forecast for …”) | 28 Dec 2026 |
+| Heat-map overlay behaviour | Auto mode: off for stations outside the South Coast box (e.g., Fresno, Salinas), on for South Coast stations (e.g., Los Angeles); legend/colormap (turbo mean / magma uncertainty) and labels update with the forecast hour and mode; Always-show options force it on with an explicit note | 28 Dec 2026 |
 | Historical results | N-BEATS with weather selected: PM2.5 MAE 10.31, Ozone MAE 5.46; overall MAE 9.14; coverage 51.4/81.6/91.2%; alert ROC-AUC 0.965; DDPM held-out MAE 8.69 vs IDW 9.06; NLP 21/21 | 28 Dec 2026 |
 
 ---

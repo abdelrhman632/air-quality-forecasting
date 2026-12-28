@@ -49,7 +49,7 @@ const state = {
   datasets: { live: null, historical: null },
   mode: "historical",
   forecasts: null, hm: null, evalData: null, isLive: false,
-  stationIdx: 0, hourIdx: 0, overlay: "mean",
+  stationIdx: 0, hourIdx: 0, overlay: "auto",
   map: null, stationLayer: null, overlayLayers: [],
   liveFetchedAt: null, liveFetchError: null
 };
@@ -278,15 +278,34 @@ function renderMarkers() {
   });
 }
 
+function stationInHeatRegion(st, hm) {
+  if (!st || !hm) return false;
+  const b = hm.bbox; // [lat_min, lat_max, lon_min, lon_max]
+  return st.lat >= b[0] && st.lat <= b[1] && st.lon >= b[2] && st.lon <= b[3];
+}
+
+function overlayEffectiveMode() {
+  const mode = state.overlay || "auto";
+  if (mode !== "auto") return mode;
+  return stationInHeatRegion(state.forecasts.stations[state.stationIdx], state.hm) ? "mean" : "off";
+}
+
 function renderOverlay() {
   state.overlayLayers.forEach((l) => state.map.removeLayer(l));
   state.overlayLayers = [];
   const hm = state.hm;
-  const mode = state.overlay;
   const h = state.hourIdx;
+  const st = state.forecasts.stations[state.stationIdx];
+  const mode = overlayEffectiveMode();
   const hint = $("mapHint");
+  const legendEl = $("heatLegend");
   if (!hm || mode === "off") {
-    hint.textContent = "Heat-map overlay is off. Stations are coloured by predicted AQI category at the selected forecast hour.";
+    if (legendEl) legendEl.style.display = "none";
+    if (state.overlay === "auto" && hm && !stationInHeatRegion(st, hm)) {
+      hint.textContent = `Heat-map overlay is off automatically: ${st.city} is outside the South Coast ozone region (24 stations). Pick a South Coast station (e.g. Los Angeles, Anaheim, Rubidoux, Mira Loma) or choose an "Always show" option to display the South Coast map anyway.`;
+    } else {
+      hint.textContent = "Heat-map overlay is off. Stations are coloured by predicted AQI category at the selected forecast hour.";
+    }
     return;
   }
   const b = hm.bbox; // [lat_min, lat_max, lon_min, lon_max]
@@ -294,22 +313,42 @@ function renderOverlay() {
   const layer = L.imageOverlay(
     `data/${prefix}_${mode}_h${String(h + 1).padStart(2, "0")}.png`,
     [[b[0], b[2]], [b[1], b[3]]],
-    { opacity: 0.85, interactive: false }
+    { opacity: 0.95, interactive: false }
   ).addTo(state.map);
   state.overlayLayers.push(layer);
-  const rect = L.rectangle([[b[0], b[2]], [b[1], b[3]]], { color: "#333333", weight: 1, dashArray: "4 4", fill: false }).addTo(state.map);
+  const rect = L.rectangle([[b[0], b[2]], [b[1], b[3]]], {
+    color: "#5eead4", weight: 1, dashArray: "3 6", fill: false, opacity: 0.55
+  }).addTo(state.map);
   state.overlayLayers.push(rect);
+  const label = L.marker([b[1], b[2]], {
+    interactive: false,
+    icon: L.divIcon({
+      className: "region-label-wrap",
+      html: `<div class="map-region-label">South Coast ozone heat map · +${h + 1}h</div>`,
+      iconSize: [0, 0], iconAnchor: [0, 0]
+    })
+  }).addTo(state.map);
+  state.overlayLayers.push(label);
   hm.station_lat.forEach((lat, j) => {
     const m = L.circleMarker([lat, hm.station_lon[j]], {
-      radius: 3.2, color: "#222222", weight: 0.6, fillColor: "#7b2cbf", fillOpacity: 0.9
-    }).bindTooltip(`${hm.station_names[j]}: ozone forecast ${num(hm.station_forecasts[j][h])} AQI`, { direction: "top" });
+      radius: 3.4, color: "#0b1220", weight: 1, fillColor: "#ffffff", fillOpacity: 0.92
+    }).bindTooltip(`${hm.station_names[j]}: ozone forecast ${num(hm.station_forecasts[j][h])} AQI (+${h + 1}h)`, { direction: "top" });
     m.addTo(state.map);
     state.overlayLayers.push(m);
   });
+  const vmax = mode === "mean" ? (hm.mean_vmax || 90) : (hm.std_vmax || 20);
+  const title = mode === "mean" ? "Ozone AQI · DDPM mean" : "DDPM uncertainty · std across 6 samples";
+  if (legendEl) {
+    legendEl.innerHTML =
+      `<div class="heat-legend-head"><strong>${title}</strong><span>+${h + 1}h · ${esc(state.forecasts.hour_labels[h])} · South Coast Air Basin (24 stations only)</span></div>` +
+      `<div class="heat-bar ${mode === "mean" ? "turbo" : "magma"}"></div>` +
+      `<div class="heat-ticks"><span>0</span><span>${Math.round(vmax * 0.25)}</span><span>${Math.round(vmax * 0.5)}</span><span>${Math.round(vmax * 0.75)}</span><span>${Math.round(vmax)}</span></div>`;
+    legendEl.style.display = "block";
+  }
+  const outside = !stationInHeatRegion(st, hm);
   const modeLabel = state.isLive ? "live" : "case-study";
-  hint.textContent = mode === "mean"
-    ? `Heat map: DDPM mean ozone AQI (${modeLabel}) for +${h + 1}h (${state.forecasts.hour_labels[h]}) over the South Coast ozone network (24 stations, purple dots).`
-    : `Heat map: DDPM spatial uncertainty (std across 6 generated fields, ${modeLabel}) for +${h + 1}h (${state.forecasts.hour_labels[h]}).`;
+  hint.textContent = `Heat map (${modeLabel}) changes with the forecast hour and overlay option; it covers only the South Coast Air Basin ozone network (white dots, hover for station values).` +
+    (outside ? ` ${st.city} is outside that region — overlay is shown because an "Always show" option is selected.` : "");
 }
 
 /* ------------------------------------------------------------- station UI */
